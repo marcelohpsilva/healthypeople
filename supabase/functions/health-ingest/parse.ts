@@ -87,8 +87,10 @@ export function parsePayload(body: Record<string, ListLike>): { rows: IngestRow[
       else errors.push(`${field}: linha ignorada "${line.slice(0, 40)}"`);
     }
   }
+  // Sono: "data de término;duração;estágio". O estágio é opcional; "In Bed" e "Awake" não contam como sono.
   for (const line of toList(body.sleep_hours)) {
-    const [d0, v0] = splitLine(line);
+    const [d0, v0, stage = ''] = splitLine(line);
+    if (/in bed|awake|na cama|acordad/i.test(stage)) continue;
     const d = toDate(d0 ?? '');
     let n = toNumber(v0 ?? '');
     if (n > 24) n = n / 60;
