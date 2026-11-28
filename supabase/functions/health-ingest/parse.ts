@@ -19,11 +19,17 @@ export function toList(v: ListLike): string[] {
   return String(v).split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
 }
 
-/** Aceita "1.234,5", "1234.5", "34 min", "7 h 30 min" e "7:30". */
-export function toNumber(s: string): number {
-  const t = s.trim();
-  const hm = t.match(/^(\d+)\s*h(?:\s*(\d+)\s*min)?/i) ?? t.match(/^(\d+):(\d{2})$/);
-  if (hm) return Number(hm[1]) + Number(hm[2] ?? 0) / 60;
+/** Aceita "1.234,5", "1234.5", "34 min", "7 h 30 min", "7 hr 30 min", "7:30" e "1,234 steps". */
+export function toNumber(s: string, opts: { integer?: boolean } = {}): number {
+  let t = s.trim();
+  // Passos e kcal não têm decimais: "8,123" ou "8.123" é separador de milhar (iPhone em inglês ou português).
+  if (opts.integer) t = t.replace(/(\d)[.,](?=\d{3}(?!\d))/g, '$1');
+  const clock = t.match(/^(\d+):(\d{2})(?::(\d{2}))?$/);
+  if (clock) return Number(clock[1]) + Number(clock[2]) / 60 + Number(clock[3] ?? 0) / 3600;
+  // durações por extenso (pt e en): horas e minutos somados, em horas
+  const h = t.match(/(\d+(?:[.,]\d+)?)\s*(?:h|hr|hrs|hora|horas|hour|hours)\b/i);
+  const m = t.match(/(\d+)\s*(?:min|mins|minuto|minutos|minute|minutes)\b/i);
+  if (h) return Number(h[1].replace(',', '.')) + (m ? Number(m[1]) / 60 : 0);
   let n = t.replace(/[^\d.,-]/g, '');
   if (n.includes(',') && n.includes('.')) n = n.lastIndexOf(',') > n.lastIndexOf('.') ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '');
   else if (n.includes(',')) n = n.replace(',', '.');
@@ -44,6 +50,11 @@ const DAILY: Record<string, IngestRow['kind']> = {
   steps: 'steps',
   active_energy: 'active_energy',
 };
+
+/** Linha "data;valor" (ou com | ou tab). */
+function splitLine(line: string): string[] {
+  return line.split(/[;|\t]/).map((x) => x.trim());
+}
 
 export function parsePayload(body: Record<string, ListLike>): { rows: IngestRow[]; errors: string[] } {
   const errors: string[] = [];
@@ -66,6 +77,25 @@ export function parsePayload(body: Record<string, ListLike>): { rows: IngestRow[
     });
   }
 
+  // Formato simples do atalho: um campo por métrica, uma linha "AAAA-MM-DD;valor" por dia.
+  for (const [field, kind] of Object.entries(DAILY)) {
+    for (const line of toList(body[field])) {
+      const [d0, v0] = splitLine(line);
+      const d = toDate(d0 ?? '');
+      const n = toNumber(v0 ?? '', { integer: kind !== 'exercise_minutes' });
+      if (d && Number.isFinite(n)) add(d, kind, n);
+      else errors.push(`${field}: linha ignorada "${line.slice(0, 40)}"`);
+    }
+  }
+  for (const line of toList(body.sleep_hours)) {
+    const [d0, v0] = splitLine(line);
+    const d = toDate(d0 ?? '');
+    let n = toNumber(v0 ?? '');
+    if (n > 24) n = n / 60;
+    if (d && Number.isFinite(n)) add(d, 'sleep_hours', n);
+    else errors.push(`sleep_hours: linha ignorada "${line.slice(0, 40)}"`);
+  }
+
   // Sono: durações (em horas) somadas na data em que a pessoa acordou.
   const sleepH = toList(body.sleep_hours_values);
   const sleepEnd = toList(body.sleep_hours_dates);
@@ -77,6 +107,24 @@ export function parsePayload(body: Record<string, ListLike>): { rows: IngestRow[
   });
 
   const rows = [...sums.values()].map((r) => ({ ...r, value: Math.round(r.value * 100) / 100 }));
+
+  // Treinos no formato simples: "início;tipo;duração"
+  for (const line of toList(body.workouts)) {
+    const [start, name = 'Treino', dur = ''] = splitLine(line);
+    const d = toDate(start ?? '');
+    let minutes = toNumber(dur);
+    if (/h|hr|hora|hour/i.test(dur) && !/min/i.test(dur)) minutes = minutes * 60;
+    else if (/h|hr|hora|hour/i.test(dur)) minutes = minutes * 60;
+    if (minutes > 600) minutes = minutes / 60;
+    if (!d || !Number.isFinite(minutes)) {
+      errors.push(`workouts: linha ignorada "${line.slice(0, 40)}"`);
+      continue;
+    }
+    rows.push({
+      date: d, kind: 'workout', value: Math.round(minutes), ext_key: start.trim(),
+      workout_kind: STRENGTH.some((r) => r.test(name)) ? 'strength' : 'aerobic', workout_name: name.slice(0, 60),
+    });
+  }
 
   const wTypes = toList(body.workout_types);
   const wMinutes = toList(body.workout_minutes);

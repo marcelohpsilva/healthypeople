@@ -6,48 +6,41 @@ Você monta uma vez (cerca de 10 minutos), compartilha o link do iCloud e os out
 
 ## O que o servidor espera
 
-`POST https://SEU-PROJETO.supabase.co/functions/v1/health-ingest`, com o cabeçalho `X-Ingest-Token: <token do Perfil>` e um JSON neste formato. As listas podem ir como texto, um item por linha, que é como o Atalhos junta listas:
+`POST https://SEU-PROJETO.supabase.co/functions/v1/health-ingest`, com o cabeçalho `X-Ingest-Token: <token do Perfil>` e um JSON com **uma linha por dia** em cada campo:
 
-| Campo | Conteúdo |
-|---|---|
-| `exercise_minutes_values` / `exercise_minutes_dates` | Minutos de exercício por dia e a data de cada um |
-| `steps_values` / `steps_dates` | Passos por dia |
-| `active_energy_values` / `active_energy_dates` | Energia ativa (kcal) por dia |
-| `sleep_hours_values` / `sleep_hours_dates` | Duração de cada trecho de sono (horas) e a data de término |
-| `workout_types` / `workout_minutes` / `workout_starts` | Tipo, duração e início de cada treino |
+| Campo | Cada linha | Exemplo |
+|---|---|---|
+| `exercise_minutes` | `data;minutos` | `2026-11-28;66 min` |
+| `steps` | `data;passos` | `2026-11-28;8,123 steps` |
+| `active_energy` | `data;kcal` | `2026-11-28;512 kcal` |
+| `sleep_hours` | `data de término;duração` | `2026-11-28;7 hr 20 min` |
+| `workouts` | `início;tipo;duração` | `2026-11-28T06:10;Traditional Strength Training;45 min` |
 
-As datas vão em ISO 8601 (`2026-11-27T23:00:00-08:00`) ou `2026-11-27`. O servidor soma por dia, não duplica (pessoa, dia, tipo e origem; treino pelo horário de início) e recalcula a semana e as disputas.
+O servidor entende unidades em inglês ou português, vírgula ou ponto e "8,123" como oito mil passos. Ele soma por dia, não duplica (pessoa, dia, tipo e origem; treino pelo horário de início) e recalcula a semana e as disputas. O formato antigo, com listas `*_values` e `*_dates`, continua aceito.
 
-## Montar o atalho
+## Montar o atalho (iPhone em inglês, iOS atual)
 
-No app **Atalhos**, toque em **+** e dê o nome **Sincronizar Saúde**.
+No app **Shortcuts**: **+** → toque no nome no topo → **Rename** → **Sincronizar Saúde** (exatamente assim).
 
-**1. Token**
-- Adicione **Texto** e cole o token do Perfil. Renomeie a variável para `Token`.
-- Ao compartilhar, em **Configurar → Perguntas de importação**, marque esse campo de texto, para cada pessoa colar o próprio token ao instalar.
+**Bloco de cada métrica diária** (Exercise Minutes, Steps, Active Energy), 5 ações:
+1. **Find Health Samples** → *Type* = a métrica; **Add Filter** → *Start Date is in the last 2 days*; *Group by* = **Day**; *Sort by* = **Start Date**.
+2. **Repeat with Each** (a entrada deve ser o *Health Samples* da ação de cima).
+3. Dentro do Repeat, **Text**: toque no campo, insira a variável **Repeat Item**, toque nela e escolha **Start Date** com *Date Format* **Custom** = `yyyy-MM-dd`; digite `;`; insira **Repeat Item** de novo e escolha **Value**.
+4. Depois do *End Repeat*: **Combine Text** com *Repeat Results*, separador **New Lines**.
+5. **Set Variable** com o nome do campo: `exercise_minutes`, `steps` ou `active_energy`.
 
-**2. Para cada métrica diária** (Minutos de exercício, Passos, Energia ativa), repita:
-- **Encontrar Amostras de Saúde** em que *Tipo* é a métrica e *Data de início* está *nos últimos 2 dias*. Em *Agrupar por*, escolha **Dia**.
-- **Obter Detalhes de Amostras de Saúde → Valor**. Defina a variável `<metrica>_valores`.
-- De novo a partir das amostras: **Obter Detalhes → Data de início**, depois **Formatar Data → ISO 8601**. Defina a variável `<metrica>_datas`.
+**Sono:** mesmo bloco com *Type* = **Sleep** (Sleep Analysis), sem *Group by*, com o filtro extra *Value is not In Bed* e *is not Awake*. No Text, use **End Date** (`yyyy-MM-dd`) `;` **Duration**. Variável `sleep_hours`.
 
-**3. Sono**
-- **Encontrar Amostras de Saúde** em que *Tipo* é **Análise do Sono**, *Data de início* está nos últimos 2 dias e *Valor* **não é** "Na Cama" nem "Acordado".
-- **Obter Detalhes → Duração**. Se vier em minutos, o servidor converte. Variável `sono_valores`.
-- **Obter Detalhes → Data de término** → **Formatar Data → ISO 8601**. Variável `sono_datas`.
+**Treinos:** **Find Health Samples** com *Type* = **Workouts**, últimos 2 dias. No Text: **Start Date** (ISO 8601) `;` **Workout Type** `;` **Duration**. Variável `workouts`.
 
-**4. Treinos**
-- **Encontrar Amostras de Saúde** em que *Tipo* é **Treinos** e *Data de início* está nos últimos 2 dias.
-- **Obter Detalhes → Tipo de treino** → `treino_tipos`; **Duração** → `treino_minutos`; **Data de início** → **Formatar Data ISO 8601** → `treino_inicios`.
+**Enviar:** **Get Contents of URL** → URL do Perfil → Apple Watch; *Method* **POST**; *Headers*: `X-Ingest-Token` = o token; *Request Body* **JSON**, um campo de texto para cada variável acima. Para testar, um **Show Result** no fim mostra `{"ok":true,"saved":N}`.
 
-**5. Enviar**
-- **Obter Conteúdo do URL**: URL do Perfil → Apple Watch; Método **POST**; Cabeçalho `X-Ingest-Token` = variável `Token`; Corpo da solicitação **JSON** com os campos da tabela acima, cada um apontando para a variável correspondente (tipo Texto).
-- Opcional para teste: **Mostrar Resultado**. A resposta é `{"ok":true,"saved":N}`.
+Para outras pessoas instalarem: no atalho pronto, **Share → Copy iCloud Link**. Em *Setup* (ícone ⓘ do atalho), marque o campo do token como pergunta de importação, para cada um colar o próprio.
 
 ## Automações (cada pessoa liga as suas)
 
-1. **Automação → + → Horário do Dia** → 23:00, Diariamente → **Executar Imediatamente** → ação **Executar Atalho: Sincronizar Saúde**.
-2. **Automação → + → Apple Watch** (ou "Treino") → **Ao terminar** qualquer treino → **Executar Imediatamente** → **Sincronizar Saúde**.
+1. **Automation → + → Time of Day** → 11:00 PM, Daily → **Run Immediately** → **Sincronizar Saúde**.
+2. **Automation → + → Apple Watch Workout** → **Ends**, qualquer treino → **Run Immediately** → **Sincronizar Saúde**.
 
 A tela Exercício mostra a última sincronização, tem o botão **Sincronizar agora** (abre o atalho) e avisa quando passam 2 dias sem dados. O token pode ser revogado no Perfil.
 

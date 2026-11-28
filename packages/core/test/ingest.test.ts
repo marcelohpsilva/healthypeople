@@ -33,3 +33,22 @@ describe('ponte do Atalhos', () => {
     expect(parsePayload({ steps_values: '1\n2', steps_dates: '2026-11-27' }).errors).toHaveLength(1);
   });
 });
+
+describe('formato simples do atalho (data;valor)', () => {
+  it('uma linha por dia, com unidades em inglês', () => {
+    const { rows, errors } = parsePayload({
+      exercise_minutes: '2026-11-26;11 min\n2026-11-27;12 min\n2026-11-28;66 min',
+      steps: '2026-11-27;8,123 steps\n2026-11-28;4000',
+      active_energy: '2026-11-28;512 kcal',
+      sleep_hours: '2026-11-28;7 hr 20 min',
+      workouts: '2026-11-28T06:10:00-08:00;Traditional Strength Training;45 min',
+    });
+    expect(errors).toEqual([]);
+    expect(rows.filter((r) => r.kind === 'exercise_minutes').map((r) => r.value)).toEqual([11, 12, 66]);
+    expect(rows.find((r) => r.kind === 'steps' && r.date === '2026-11-27')!.value).toBe(8123);
+    expect(rows.find((r) => r.kind === 'sleep_hours')!.value).toBeCloseTo(7.33, 1);
+    const w = rows.find((r) => r.kind === 'workout')!;
+    expect(w.workout_kind).toBe('strength');
+    expect(w.value).toBe(45);
+  });
+});
