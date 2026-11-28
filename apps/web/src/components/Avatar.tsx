@@ -12,6 +12,8 @@ interface Props {
   mood?: Mood;
   size?: number;
   enabled?: boolean;
+  /** Sem animação contínua (avatares pequenos, listas). */
+  still?: boolean;
 }
 
 const SKIN = '#e0ac84';
@@ -28,8 +30,9 @@ function body(stage: number, type: BodyType) {
   return { belly, shoulder, waist, hip, arm, leg, t };
 }
 
-export function Avatar({ stage, bodyType, theme, headUrl, equipped = {}, mood = 'idle', size = 160, enabled = true }: Props) {
-  if (!enabled) return <Mascot theme={theme} size={size} mood={mood} />;
+export function Avatar({ stage, bodyType, theme, headUrl, equipped = {}, mood = 'idle', size = 160, enabled = true, still = false }: Props) {
+  if (!enabled) return <Mascot theme={theme} size={size} mood={mood} still={still} />;
+  const loop = still ? 0 : Infinity;
   const b = body(stage, bodyType);
   const cx = 100;
   const top = 150;
@@ -73,7 +76,7 @@ export function Avatar({ stage, bodyType, theme, headUrl, equipped = {}, mood = 
           key={side}
           style={{ originX: `${cx + side * (b.shoulder - 6)}px`, originY: `${top + 6}px` }}
           animate={{ rotate: armAnim.rotate.map((r) => r * -side * (armsUp || mood === 'train' || mood === 'scared' ? 1 : 1)) }}
-          transition={{ duration: mood === 'train' ? 0.5 : 2.4, repeat: Infinity, ease: 'easeInOut' }}
+          transition={{ duration: mood === 'train' ? 0.5 : 2.4, repeat: loop, ease: 'easeInOut' }}
         >
           <rect x={cx + side * (b.shoulder - 6) - b.arm / 2} y={top} width={b.arm} height={62} rx={b.arm / 2} fill={SKIN} />
           <rect x={cx + side * (b.shoulder - 6) - b.arm / 2 - 1} y={top - 2} width={b.arm + 2} height={22} rx={6} fill={shirt} />
@@ -99,7 +102,7 @@ export function Avatar({ stage, bodyType, theme, headUrl, equipped = {}, mood = 
       <motion.g
         style={{ originX: `${cx}px`, originY: '140px' }}
         animate={{ rotate: mood === 'scared' ? [0, -8, 8, 0] : [0, -5, 5, -2, 0] }}
-        transition={{ duration: mood === 'idle' ? 3.2 : 0.6, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: mood === 'idle' ? 3.2 : 0.6, repeat: loop, ease: 'easeInOut' }}
       >
         <rect x={cx - 10} y={128} width={20} height={20} fill={SKIN} />
         <defs>
@@ -176,14 +179,14 @@ function Medal({ kind, x, y }: { kind: string; x: number; y: number }) {
 }
 
 /** Mascote original "Grão": feijãozinho pixelado (fliperama) ou com faixa de atleta (jogos). */
-export function Mascot({ theme, size = 80, mood = 'idle' }: { theme: ThemeId; size?: number; mood?: Mood }) {
+export function Mascot({ theme, size = 80, mood = 'idle', still = false }: { theme: ThemeId; size?: number; mood?: Mood; still?: boolean }) {
   return (
     <motion.svg
       viewBox="0 0 120 120"
       width={size}
       height={size}
       animate={mood === 'cheer' ? { y: [0, -10, 0] } : { rotate: [0, -4, 4, 0] }}
-      transition={{ duration: mood === 'cheer' ? 0.5 : 3, repeat: Infinity }}
+      transition={{ duration: mood === 'cheer' ? 0.5 : 3, repeat: still ? 0 : Infinity }}
       className={theme === 'arcade' ? 'pixelated' : ''}
       aria-label="Grão, o mascote"
     >

@@ -64,10 +64,10 @@ export function DishPicker({ open, kind, currentId, mealKcal, title, onPick, onC
             {allergy ? 'você ganha uma troca (alergia)' : `${portion.grams} g na sua porção`}
           </div>
         </button>
-        <button aria-label={fav ? 'Tirar dos favoritos' : 'Favoritar'} className={`grid h-10 w-10 place-items-center text-xl ${fav ? 'text-accent' : 'text-mute'}`} onClick={() => app.toggleFavorite(d.id)}>
+        <button aria-label={fav ? 'Tirar dos favoritos' : 'Favoritar'} className={`grid h-11 w-11 place-items-center text-xl ${fav ? 'text-accent' : 'text-mute'}`} onClick={() => app.toggleFavorite(d.id)}>
           {fav ? '♥' : '♡'}
         </button>
-        <button aria-label="Não sugerir mais" className="grid h-10 w-10 place-items-center text-lg text-mute" onClick={() => confirm(`Não sugerir mais "${d.name}" para a casa?`) && app.blockDish(d.id)}>
+        <button aria-label="Não sugerir mais" className="grid h-11 w-11 place-items-center text-lg text-mute" onClick={() => confirm(`Não sugerir mais "${d.name}" para a casa?`) && app.blockDish(d.id)}>
           ⊘
         </button>
       </motion.div>
@@ -86,7 +86,7 @@ export function DishPicker({ open, kind, currentId, mealKcal, title, onPick, onC
         <div className="mt-2 font-semibold">Ou escolha na biblioteca</div>
         <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
           {FILTERS.map((f) => (
-            <button key={f.id} onClick={() => setFilter(f.id)} className={`shrink-0 rounded-full border-2 px-3 py-1 text-xs ${filter === f.id ? 'border-accent bg-accent text-white' : 'border-line'}`}>
+            <button key={f.id} onClick={() => setFilter(f.id)} className={`min-h-11 shrink-0 rounded-full border-2 px-4 text-sm ${filter === f.id ? 'border-accent bg-accent font-semibold text-on-accent' : 'border-line'}`}>
               {f.label}
             </button>
           ))}

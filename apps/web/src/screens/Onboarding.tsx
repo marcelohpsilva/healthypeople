@@ -117,7 +117,7 @@ export function Onboarding() {
   const next = () => (i === STEPS.length - 1 ? finish() : setI(i + 1));
 
   return (
-    <div className="crt mx-auto flex h-full max-w-lg flex-col">
+    <div className="mx-auto flex h-full max-w-lg flex-col">
       <div className="pt-safe px-4">
         <div className="mb-1 flex justify-between text-xs text-mute">
           <span>{STEPS[i]}</span>
@@ -349,7 +349,7 @@ export function Toggles({ all, value, onChange }: { all: Restriction[]; value: R
             type="button"
             whileTap={{ scale: 0.9 }}
             onClick={() => onChange(on ? value.filter((x) => x !== r) : [...value, r])}
-            className={`rounded-full border-2 px-3 py-1.5 text-sm ${on ? 'border-accent bg-accent text-white' : 'border-line bg-bg2'}`}
+            className={`min-h-11 rounded-full border-2 px-4 py-2 text-sm ${on ? 'border-accent bg-accent font-semibold text-on-accent' : 'border-line bg-bg2'}`}
           >
             {RESTRICTION_LABEL[r]}
           </motion.button>

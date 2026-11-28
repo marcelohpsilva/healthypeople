@@ -36,7 +36,7 @@ export function Login() {
   };
 
   return (
-    <div className="crt mx-auto flex h-full max-w-sm flex-col justify-center gap-6 p-6">
+    <div className="mx-auto flex h-full max-w-sm flex-col justify-center gap-6 p-6">
       <div className="flex flex-col items-center gap-3 text-center">
         <Mascot theme="arcade" size={96} mood="cheer" />
         <h1 className="font-display glow text-2xl text-accent">HEALTHY PEOPLE</h1>

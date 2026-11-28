@@ -140,7 +140,7 @@ export function Exercise() {
           {workouts.map((x, i) => (
             <div key={i} className="flex justify-between border-b border-line py-1.5 last:border-0">
               <span>
-                {x.workoutName ?? (x.workoutKind === 'strength' ? 'Força' : 'Aeróbico')} · {x.source === 'watch' ? '⌚' : '✍️'}
+                {x.workoutName ?? (x.workoutKind === 'strength' ? 'Força' : 'Aeróbico')} · {x.source === 'watch' ? 'Watch' : 'à mão'}
               </span>
               <span className="text-mute">
                 {x.date.slice(8)}/{x.date.slice(5, 7)} · {x.value} min
@@ -161,7 +161,7 @@ function Tile({ label, value, ok }: { label: string; value: string; ok: boolean 
       <div className="text-lg font-extrabold">
         {value} {ok && <span className="text-sm text-good" aria-label="meta cumprida">✓</span>}
       </div>
-      <div className="text-[11px] leading-tight text-mute">{label}</div>
+      <div className="text-xs leading-tight text-mute">{label}</div>
     </div>
   );
 }

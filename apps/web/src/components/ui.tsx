@@ -6,17 +6,18 @@ import { beep } from '../lib/fx';
 export function Btn({
   children, variant = 'primary', className = '', onClick, ...rest
 }: HTMLMotionProps<'button'> & { variant?: 'primary' | 'ghost' | 'soft' | 'danger' }) {
+  // Um estilo por papel: só a ação principal usa a cor de destaque.
   const styles = {
-    primary: 'bg-accent text-white',
-    soft: 'bg-bg2 text-ink',
-    ghost: 'bg-transparent text-accent',
-    danger: 'bg-bad text-white',
+    primary: 'bg-accent text-on-accent font-bold shadow-[var(--press)]',
+    soft: 'bg-bg2 text-ink border-2 border-line',
+    ghost: 'bg-transparent text-accent underline-offset-4',
+    danger: 'bg-transparent text-bad border-2 border-bad',
   }[variant];
   return (
     <motion.button
-      whileTap={{ scale: 0.92, y: 2 }}
-      transition={{ type: 'spring', stiffness: 600, damping: 15 }}
-      className={`rounded-[var(--radius)] px-4 py-3 font-semibold disabled:opacity-40 ${styles} ${className}`}
+      whileTap={{ scale: 0.96, y: 2 }}
+      transition={{ type: 'spring', stiffness: 700, damping: 22 }}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-[var(--radius)] px-4 py-2.5 font-semibold disabled:opacity-40 ${styles} ${className}`}
       onClick={(e) => {
         beep('tap');
         onClick?.(e);
@@ -100,7 +101,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-export const inputCls = 'w-full rounded-[var(--radius)] border-2 border-line bg-bg2 px-3 py-3 text-ink outline-none focus:border-accent';
+export const inputCls = 'min-h-11 w-full rounded-[var(--radius)] border-2 border-field bg-bg2 px-3 py-3 text-ink placeholder:text-mute outline-none focus:border-accent';
 
 export function Choice<T extends string>({ value, options, onChange, cols = 2 }: { value: T | null | undefined; options: { value: T; label: string; hint?: string }[]; onChange: (v: T) => void; cols?: number }) {
   return (
@@ -111,9 +112,16 @@ export function Choice<T extends string>({ value, options, onChange, cols = 2 }:
           type="button"
           whileTap={{ scale: 0.95 }}
           onClick={() => onChange(o.value)}
-          className={`rounded-[var(--radius)] border-2 p-3 text-left ${value === o.value ? 'border-accent bg-accent/15' : 'border-line bg-bg2'}`}
+          aria-pressed={value === o.value}
+          className={`relative min-h-11 rounded-[var(--radius)] border-2 p-3 text-left ${value === o.value ? 'border-accent bg-accent/15' : 'border-line bg-bg2'}`}
         >
-          <div className="font-semibold">{o.label}</div>
+          {/* marcação além da cor: o selecionado ganha um ✓ */}
+          {value === o.value && (
+            <span className="absolute right-2 top-2 grid h-5 w-5 place-items-center rounded-full bg-accent text-on-accent" aria-hidden>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>
+            </span>
+          )}
+          <div className="pr-5 font-semibold">{o.label}</div>
           {o.hint && <div className="mt-0.5 text-xs text-mute">{o.hint}</div>}
         </motion.button>
       ))}

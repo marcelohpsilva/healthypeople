@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { BMI_NOTE, bmi, bmiLabel, computeTargets, SHOP, THEMES, type Restriction, type ThemeId, type Pace } from '@hp/core';
 import { store } from '../data';
+import { Icon } from '../components/icons';
 import { useApp, toProfile, currentWeight } from '../state/app';
 import { Avatar } from '../components/Avatar';
 import { Btn, Choice, Field, Sheet, Toast, inputCls, fmt } from '../components/ui';
@@ -78,8 +79,8 @@ export function ProfileScreen() {
       </section>
 
       <div className="grid grid-cols-2 gap-2">
-        <Btn variant="soft" onClick={() => setSheet('house')}>🏠 Casa</Btn>
-        <Btn variant="soft" onClick={() => setSheet('watch')}>⌚ Apple Watch</Btn>
+        <Btn variant="soft" onClick={() => setSheet('house')}><Icon name="today" size={18} /> Casa</Btn>
+        <Btn variant="soft" onClick={() => setSheet('watch')}><Icon name="watch" size={18} /> Apple Watch</Btn>
       </div>
       <div className="flex justify-between text-xs text-mute">
         <a href="#/lab" className="underline">Laboratório (testes)</a>

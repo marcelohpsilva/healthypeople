@@ -165,14 +165,14 @@ export function SlipSheet({ meal, onClose, onDone }: { meal: MealView | null; on
             )}
           </motion.div>
           <div className="grid gap-2">
-            <Btn onClick={() => save('rebalance')} disabled={busy} className="text-left">
-              ⚖️ Rebalancear
+            <Btn onClick={() => save('rebalance')} disabled={busy} className="!flex-col !items-start !gap-0.5 py-3 text-left">
+              Rebalancear
               <div className="text-xs font-normal opacity-90">
-                {excess > 0 ? (remaining?.reductions.length ? `−${fmt(perDay)} kcal/dia nos próximos ${remaining.reductions.length} dias (máx. ${MAX_REBALANCE_PER_DAY})${remaining.leftover ? `; ${fmt(remaining.leftover)} ficam de saldo` : ''}` : 'Fim da fase: o excesso fica de saldo negativo') : 'Nada a ajustar'}
+                {excess > 0 ? (remaining?.reductions.length ? `−${fmt(perDay)} kcal/dia ${remaining.reductions.length === 1 ? 'amanhã' : `nos próximos ${remaining.reductions.length} dias`} (máx. ${MAX_REBALANCE_PER_DAY})${remaining.leftover ? `; ${fmt(remaining.leftover)} ficam de saldo` : ''}` : 'Fim da fase: o excesso fica de saldo negativo') : 'Nada a ajustar'}
               </div>
             </Btn>
-            <Btn variant="soft" onClick={() => save('compensate')} disabled={busy || excess === 0} className="text-left">
-              🏃 Compensar
+            <Btn variant="soft" onClick={() => save('compensate')} disabled={busy || excess === 0} className="!flex-col !items-start !gap-0.5 py-3 text-left">
+              Compensar
               <div className="text-xs font-normal text-mute">
                 {compensationOptions(excess, weight).map((o) => `${o.label}: ${o.minutes} min`).join(' · ')}
               </div>

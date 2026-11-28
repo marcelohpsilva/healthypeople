@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
 import { THEMES } from '@hp/core';
+import { Icon } from '../components/icons';
 import { useApp } from '../state/app';
 import { Avatar } from '../components/Avatar';
 import { Btn, Stars, fmt } from '../components/ui';
@@ -35,7 +36,7 @@ export function PhaseEnd() {
   };
 
   return (
-    <motion.div className="crt fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-bg p-6 text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+    <motion.div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-5 bg-bg p-6 text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       {s.stars > 0 && <Confetti />}
       {step === 'score' ? (
         <>
@@ -46,7 +47,7 @@ export function PhaseEnd() {
           <Stars n={s.stars} size={44} words={p.theme === 'games' ? t.star : undefined} />
           <div className="grid w-full max-w-xs grid-cols-3 gap-2">
             <div className="card p-2"><div className="text-xl font-extrabold text-coin">+{coins}</div><div className="text-xs text-mute">moedas</div></div>
-            <div className="card p-2"><div className="text-xl font-extrabold">🔥{pe.streak}</div><div className="text-xs text-mute">sequência</div></div>
+            <div className="card p-2"><div className="flex items-center justify-center gap-1 text-xl font-extrabold"><Icon name="flame" size={20} className="text-warn" />{pe.streak}</div><div className="text-xs text-mute">sequência</div></div>
             <div className="card p-2"><div className={`text-xl font-extrabold ${s.budget - s.projected >= 0 ? 'text-good' : 'text-bad'}`}>{s.budget - s.projected >= 0 ? '+' : ''}{fmt(s.budget - s.projected)}</div><div className="text-xs text-mute">saldo kcal</div></div>
           </div>
           <div className="text-sm text-mute">

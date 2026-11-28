@@ -102,7 +102,7 @@ export function BarChart({ data, unit, targetLine, targetLabel = 'meta', height 
                   {d.value}
                 </text>
               )}
-              <text x={cx} y={H - 6} textAnchor="middle" fontSize={10} fill={on ? 'var(--ink)' : 'var(--mute)'} fontWeight={on ? 700 : 400}>
+              <text x={cx} y={H - 6} textAnchor="middle" fontSize={11} fill={on ? 'var(--ink)' : 'var(--mute)'} fontWeight={on ? 700 : 400}>
                 {d.label}
               </text>
             </g>
@@ -111,7 +111,7 @@ export function BarChart({ data, unit, targetLine, targetLabel = 'meta', height 
         {targetLine != null && (
           <g pointerEvents="none">
             <line x1={0} x2={W} y1={y(targetLine)} y2={y(targetLine)} stroke="var(--ink)" strokeWidth={1.5} strokeDasharray="5 4" opacity={0.7} />
-            <text x={W - 2} y={y(targetLine) - 4} textAnchor="end" fontSize={10} fill="var(--mute)">
+            <text x={W - 2} y={y(targetLine) - 4} textAnchor="end" fontSize={11} fill="var(--mute)">
               {targetLabel} {targetLine}
             </text>
           </g>
@@ -155,7 +155,7 @@ export function LineChart({ data, unit, target, targetLabel = 'meta', ariaLabel,
         {target != null && (
           <g>
             <line x1={0} x2={W} y1={y(target)} y2={y(target)} stroke="var(--ink)" strokeDasharray="5 4" opacity={0.6} />
-            <text x={W - 2} y={y(target) - 4} textAnchor="end" fontSize={10} fill="var(--mute)">{targetLabel} {fmt(target)}</text>
+            <text x={W - 2} y={y(target) - 4} textAnchor="end" fontSize={11} fill="var(--mute)">{targetLabel} {fmt(target)}</text>
           </g>
         )}
         <motion.polyline
@@ -167,8 +167,8 @@ export function LineChart({ data, unit, target, targetLabel = 'meta', ariaLabel,
         {data.map((d, i) => (
           <circle key={d.key} cx={x(i)} cy={y(d.value)} r={i === sel ? 5 : 4} fill="var(--chart)" stroke="var(--card)" strokeWidth={2} />
         ))}
-        <text x={pad.l} y={H - 5} fontSize={10} fill="var(--mute)">{data[0].label}</text>
-        <text x={W - pad.r} y={H - 5} textAnchor="end" fontSize={10} fill="var(--mute)">{data.at(-1)!.label}</text>
+        <text x={pad.l} y={H - 5} fontSize={11} fill="var(--mute)">{data[0].label}</text>
+        <text x={W - pad.r} y={H - 5} textAnchor="end" fontSize={11} fill="var(--mute)">{data.at(-1)!.label}</text>
       </svg>
     </div>
   );

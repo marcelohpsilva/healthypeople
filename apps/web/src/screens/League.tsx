@@ -173,7 +173,7 @@ export function LeagueScreen() {
                       const top = rankScores(d.scores.filter((x) => x.contestId === c.id))[0];
                       return (
                         <div key={c.id} className="text-xs text-mute">
-                          🏆 {METRICS.find((m) => m.id === c.metricId)?.label}: {top ? person(top.profileId)?.displayName : '—'}
+                          Campeão em {METRICS.find((m) => m.id === c.metricId)?.label}: {top ? person(top.profileId)?.displayName : '—'}
                         </div>
                       );
                     })}
@@ -237,7 +237,7 @@ export function LeagueScreen() {
       <Sheet open={newContest} onClose={() => setNewContest(false)} title="Nova disputa">
         <div className="flex flex-col gap-2">
           {METRICS.map((m) => (
-            <Btn key={m.id} variant="soft" className="text-left" onClick={() => { setNewContest(false); if (current) run(() => store.createContest(current.id, m.id), 'Disputa criada'); }}>
+            <Btn key={m.id} variant="soft" className="!flex-col !items-start !gap-0.5 text-left" onClick={() => { setNewContest(false); if (current) run(() => store.createContest(current.id, m.id), 'Disputa criada'); }}>
               {m.label}
               <div className="text-xs font-normal text-mute">{m.scoresAs}</div>
             </Btn>

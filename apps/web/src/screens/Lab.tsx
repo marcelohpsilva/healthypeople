@@ -53,7 +53,7 @@ function FaceTest() {
       {rows.length > 0 && <div className="font-semibold">Achou o rosto em {ok} de {rows.length}. Confira se cada recorte ficou bom.</div>}
       <div className="grid grid-cols-5 gap-2">
         {rows.map((r) => (
-          <div key={r.name} className="text-center text-[10px]">
+          <div key={r.name} className="text-center text-xs">
             {r.url ? <img src={r.url} className="w-full" alt="" /> : <div className="grid aspect-square place-items-center rounded bg-bad/30">✗</div>}
             {r.ok ? `${Math.round(r.score * 100)}%` : 'sem rosto'} · {r.ms} ms
           </div>

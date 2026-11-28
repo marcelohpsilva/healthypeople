@@ -51,7 +51,7 @@ export function WatchSetup() {
         {SHORTCUT_URL ? (
           <>
             <p className="text-xs text-mute">Ao adicionar, o Atalhos pede o token: cole o que você copiou.</p>
-            <a href={SHORTCUT_URL} className="mt-2 block rounded-[var(--radius)] bg-accent p-3 text-center font-semibold text-white">Instalar atalho</a>
+            <a href={SHORTCUT_URL} className="mt-2 block rounded-[var(--radius)] bg-accent p-3 text-center font-bold text-on-accent">Instalar atalho</a>
           </>
         ) : (
           <p className="text-xs text-mute">O link de instalação ainda não foi configurado. Monte o atalho seguindo o guia do projeto (docs/atalho-saude.md) e use este endereço:</p>

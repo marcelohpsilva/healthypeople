@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { DISH_BY_ID, DISHES, mealTargets, shoppingList, swapOptions, THEMES, WEEKDAY_SHORT, type MealSlot, type Restriction } from '@hp/core';
 import { store } from '../data';
+import { Icon } from '../components/icons';
 import { useApp, SLOT_LABEL, SLOTS } from '../state/app';
 import { DishPicker } from './DishPicker';
 import { Bar, Btn, Sheet, Stars, fmt } from '../components/ui';
@@ -55,9 +56,9 @@ export function Week() {
                   animate={st === 'today' ? { scale: [1, 1.15, 1] } : {}}
                   transition={{ repeat: Infinity, duration: 1.4 }}
                 >
-                  {i === 6 ? (app.profile!.theme === 'arcade' ? '👾' : '🏆') : st === 'done' ? '✓' : ''}
+                  {i === 6 ? <Icon name="trophy" size={20} /> : st === 'done' ? <Icon name="check" size={16} strokeWidth={3} /> : ''}
                 </motion.div>
-                <span className="text-[10px] text-mute">{WEEKDAY_SHORT[i]}</span>
+                <span className="text-xs text-mute">{WEEKDAY_SHORT[i]}</span>
               </motion.div>
             );
           })}
@@ -98,7 +99,7 @@ export function Week() {
               setBusy(true);
               await app.regenerateWeek();
               setBusy(false);
-            }}>{busy ? 'Gerando…' : '🎲 Outra semana'}</Btn>
+            }}>{busy ? 'Gerando…' : <><Icon name="dice" size={18} /> Outra semana</>}</Btn>
           </section>
           {w.days.map((d, i) => (
             <section key={d} className={`card p-3 text-sm ${d < app.today ? 'opacity-60' : ''}`}>
