@@ -92,8 +92,10 @@ export function parsePayload(body: Record<string, ListLike>): { rows: IngestRow[
     const [d0, v0, stage = ''] = splitLine(line);
     if (/in bed|awake|na cama|acordad/i.test(stage)) continue;
     const d = toDate(d0 ?? '');
-    let n = toNumber(v0 ?? '');
-    if (n > 24) n = n / 60;
+    const raw = v0 ?? '';
+    let n = toNumber(raw);
+    // só minutos ("20 min") ou número grande demais para horas: converte para horas
+    if ((/min/i.test(raw) && !/\b(h|hr|hrs|hora|horas|hour|hours)\b/i.test(raw)) || n > 24) n = n / 60;
     if (d && Number.isFinite(n)) add(d, 'sleep_hours', n);
     else errors.push(`sleep_hours: linha ignorada "${line.slice(0, 40)}"`);
   }

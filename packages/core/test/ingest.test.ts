@@ -56,7 +56,7 @@ describe('formato simples do atalho (data;valor)', () => {
 describe('sono com estágio', () => {
   it('soma só os trechos dormindo', () => {
     const { rows } = parsePayload({
-      sleep_hours: '2026-11-28; 8 hr; In Bed\n2026-11-28; 3 hr 30 min; Core\n2026-11-28; 1 hr; Deep\n2026-11-28; 1 hr 30 min; REM\n2026-11-28; 20 min; Awake',
+      sleep_hours: '2026-11-28; 8 hr; In Bed\n2026-11-28; 3 hr 30 min; Core\n2026-11-28; 1 hr; Deep\n2026-11-28; 1 hr 10 min; REM\n2026-11-28; 20 min; REM\n2026-11-28; 15 min; Awake',
     });
     expect(rows.find((r) => r.kind === 'sleep_hours')!.value).toBe(6);
   });
