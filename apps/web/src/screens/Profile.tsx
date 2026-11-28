@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { BMI_NOTE, bmi, bmiLabel, computeTargets, SHOP, THEMES, type Restriction, type ThemeId, type Pace } from '@hp/core';
 import { store } from '../data';
 import { Icon } from '../components/icons';
@@ -19,7 +20,9 @@ export function ProfileScreen() {
   const b = bmi(weight, p.heightCm ?? 170);
   const last = app.weighIns.at(-1);
   const due = !last || (Date.now() - new Date(last.date).getTime()) / 864e5 >= 7;
-  const [sheet, setSheet] = useState<null | 'weigh' | 'edit' | 'avatar' | 'shop' | 'house' | 'watch'>(null);
+  // #/perfil?watch=1 abre direto a configuração do Apple Watch (vem da aba Exercício)
+  const [params] = useSearchParams();
+  const [sheet, setSheet] = useState<null | 'weigh' | 'edit' | 'avatar' | 'shop' | 'house' | 'watch'>(params.get('watch') ? 'watch' : null);
   const [toast, setToast] = useState<string | null>(null);
   const say = (s: string) => {
     setToast(s);

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { dailyMinutes, dayIndex, remainingPace, syncIsStale, WEEKDAY_SHORT, type HealthSample } from '@hp/core';
 import { store, type WeekRow } from '../data';
 import { useApp } from '../state/app';
@@ -15,6 +16,7 @@ export function Exercise() {
   const [lastSync, setLastSync] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [weeks, setWeeks] = useState<WeekRow[]>([]);
+  const nav = useNavigate();
   const goal = s.aerobicGoal + s.bonusMinutes;
   const done = s.activity.aerobicMinutes;
   const daysLeft = 7 - dayIndex(app.today);
@@ -125,12 +127,26 @@ export function Exercise() {
         <div className="flex items-center justify-between gap-2">
           <div>
             <div className="font-semibold">Apple Watch</div>
-            <div className="text-mute">{lastSync ? `Última sincronização: ${new Date(lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}` : 'Ainda não sincronizado'}</div>
+            {store.mode === 'local' ? (
+              <div className="text-mute">A ponte do Watch liga quando o servidor (Supabase) estiver configurado. Até lá, lance os treinos à mão.</div>
+            ) : lastSync ? (
+              <div className="text-mute">Última sincronização: {new Date(lastSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</div>
+            ) : (
+              <div className="text-mute">Ainda não configurado. Leva uns 5 minutos.</div>
+            )}
             {stale && lastSync && <div className="text-warn">Mais de 2 dias sem dados. Abra o atalho para sincronizar.</div>}
           </div>
-          <a href="shortcuts://run-shortcut?name=Sincronizar%20Sa%C3%BAde" className="shrink-0 rounded-[var(--radius)] bg-bg2 px-3 py-2 font-semibold">
-            Sincronizar
-          </a>
+          {/* Só chama o atalho depois que ele já mandou dados uma vez: antes disso o iPhone diria que ele não existe. */}
+          {store.mode === 'supabase' &&
+            (lastSync ? (
+              <a href="shortcuts://run-shortcut?name=Sincronizar%20Sa%C3%BAde" className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] border-2 border-line bg-bg2 px-3 font-semibold">
+                Sincronizar
+              </a>
+            ) : (
+              <button onClick={() => nav('/perfil?watch=1')} className="inline-flex min-h-11 shrink-0 items-center rounded-[var(--radius)] bg-accent px-3 font-bold text-on-accent">
+                Configurar
+              </button>
+            ))}
         </div>
       </section>
 
