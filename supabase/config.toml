@@ -1,0 +1,22 @@
+# Configuração mínima do Supabase CLI.
+project_id = "healthypeople"
+
+[auth]
+site_url = "https://marcelohpsilva.github.io/healthypeople/"
+additional_redirect_urls = ["http://localhost:5173"]
+
+[auth.email]
+enable_signup = true
+# Login por código de 6 dígitos (o template do email precisa usar {{ .Token }}).
+otp_length = 6
+otp_expiry = 3600
+
+[functions.health-ingest]
+# O Atalhos não tem JWT: a função confere o token pessoal do cabeçalho.
+verify_jwt = false
+
+[functions.estimate-dish]
+verify_jwt = true
+
+[functions.rebalance-tip]
+verify_jwt = true
