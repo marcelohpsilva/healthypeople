@@ -1,0 +1,148 @@
+@import 'tailwindcss';
+@import '@fontsource/press-start-2p/400.css';
+@import '@fontsource/oswald/500.css';
+@import '@fontsource/oswald/700.css';
+@import '@fontsource/inter/400.css';
+@import '@fontsource/inter/600.css';
+@import '@fontsource/inter/800.css';
+
+/* Cores do tema viram utilitários do Tailwind: bg-bg, text-ink, bg-card, text-accent... */
+@theme {
+  --color-bg: var(--bg);
+  --color-bg2: var(--bg2);
+  --color-card: var(--card);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-mute: var(--mute);
+  --color-accent: var(--accent);
+  --color-accent2: var(--accent2);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--bad);
+  --color-coin: var(--coin);
+  --font-display: var(--display);
+  --font-body: 'Inter', system-ui, sans-serif;
+}
+
+/* Fliperama: neon sobre fundo escuro, fonte pixel, efeito de TV antiga */
+:root,
+[data-theme='arcade'] {
+  --bg: #0b0b1a;
+  --bg2: #141432;
+  --card: #1a1a3d;
+  --line: #2e2e66;
+  --ink: #f3f1ff;
+  --mute: #a3a0c8;
+  --accent: #ff3ea5;
+  --accent2: #2de2e6;
+  --good: #3dff8f;
+  --warn: #ffd23f;
+  --bad: #ff4d4d;
+  --coin: #ffd23f;
+  --display: 'Press Start 2P', monospace;
+  --radius: 6px;
+  --shadow: 0 0 0 2px var(--line), 0 0 18px rgba(255, 62, 165, 0.15);
+  color-scheme: dark;
+}
+
+/* Jogos de verão: pódio (ouro, prata, bronze), pista de atletismo, tocha */
+[data-theme='games'] {
+  --bg: #fff8ec;
+  --bg2: #ffefd2;
+  --card: #ffffff;
+  --line: #f0d9b5;
+  --ink: #2a1a0f;
+  --mute: #8a6d55;
+  --accent: #d9452b; /* pista */
+  --accent2: #1f6fd1;
+  --good: #1f9d55;
+  --warn: #e0a400;
+  --bad: #c62828;
+  --coin: #e0a400;
+  --display: 'Oswald', 'Inter', sans-serif;
+  --radius: 16px;
+  --shadow: 0 2px 0 var(--line), 0 8px 24px rgba(120, 70, 20, 0.08);
+  color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: 'Inter', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+input,
+textarea,
+select {
+  user-select: text;
+  -webkit-user-select: text;
+  font-size: 16px; /* evita zoom no iPhone */
+}
+
+.font-display {
+  font-family: var(--display);
+  letter-spacing: 0.02em;
+}
+[data-theme='arcade'] .font-display {
+  font-size: 0.82em;
+  line-height: 1.5;
+}
+[data-theme='games'] .font-display {
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.pt-safe {
+  padding-top: max(env(safe-area-inset-top), 12px);
+}
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 8px);
+}
+
+/* Linhas de TV antiga no fliperama */
+[data-theme='arcade'] .crt::after {
+  content: '';
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+  z-index: 60;
+}
+[data-theme='arcade'] .glow {
+  text-shadow: 0 0 6px currentColor;
+}
+/* Pista de atletismo no fundo dos jogos */
+[data-theme='games'] .track {
+  background: repeating-linear-gradient(90deg, var(--accent) 0 46px, #e8674f 46px 48px);
+}
+[data-theme='arcade'] .track {
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

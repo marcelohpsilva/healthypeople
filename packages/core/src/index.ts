@@ -9,3 +9,4 @@ export * from './portions.ts';
 export * from './dishes.ts';
 export * from './contests.ts';
 export * from './themes.ts';
+export * from './phase.ts';

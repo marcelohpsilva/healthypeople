@@ -260,3 +260,40 @@ describe('campeonatos', () => {
     expect(r.map((x) => x.rank)).toEqual([1, 2, 2]);
   });
 });
+
+import { summarizePhase, mealKcalForDay } from '../src/index.ts';
+describe('fase', () => {
+  it('resume moedas, saldo e estrelas', () => {
+    const s = summarizePhase({
+      dailyKcal: 2000,
+      logs: [
+        { date: 'a', slot: 'lunch', status: 'followed', plannedKcal: 700, coins: 10 },
+        { date: 'a', slot: 'dinner', status: 'slipped', plannedKcal: 600, kcal: 900, action: 'compensate', coins: 5 },
+      ],
+      pendingPlannedKcal: 12000,
+      health: [{ date: 'a', kind: 'workout', value: 30, source: 'manual', workoutKind: 'aerobic' }],
+      goals: DEFAULT_GOALS, aerobicGoal: 150, weightKg: 80, weighedIn: true,
+    });
+    expect(s.budget).toBe(14000);
+    expect(s.coins).toBe(10 + 5 + 10 + 5);
+    expect(s.bonusMinutes).toBe(50);
+    expect(s.stars).toBe(1);
+  });
+  it('redução do dia proporcional', () => {
+    expect(mealKcalForDay(2000, 200)).toEqual({ breakfast: 450, lunch: 630, snack: 180, dinner: 540 });
+  });
+});
+
+import { parseQty } from '../src/index.ts';
+describe('quantidades', () => {
+  it('frações e decimais', () => {
+    expect(parseQty('1/2 unidade')).toEqual({ n: 0.5, unit: 'unidade' });
+    expect(parseQty('250 g cru')).toEqual({ n: 250, unit: 'g cru' });
+    expect(parseQty('a gosto')).toBeNull();
+  });
+  it('primeira fase parcial', () => {
+    const s = summarizePhase({ dailyKcal: 2000, logs: [], pendingPlannedKcal: 4000, health: [], goals: DEFAULT_GOALS, aerobicGoal: 150, weightKg: 80, weighedIn: false, days: 2 });
+    expect(s.budget).toBe(4000);
+    expect(s.projected).toBe(4000);
+  });
+});

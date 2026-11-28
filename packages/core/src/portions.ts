@@ -56,8 +56,11 @@ export interface ShoppingItem {
   dishes: string[];
 }
 
-function parseQty(q: string): { n: number; unit: string } | null {
-  const m = q.trim().match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
+export function parseQty(q: string): { n: number; unit: string } | null {
+  const t = q.trim();
+  const frac = t.match(/^(\d+)\/(\d+)\s*(.*)$/);
+  if (frac) return { n: Number(frac[1]) / Number(frac[2]), unit: frac[3].trim() };
+  const m = t.match(/^(\d+(?:[.,]\d+)?)\s*(.*)$/);
   if (!m) return null;
   return { n: Number(m[1].replace(',', '.')), unit: m[2].trim() };
 }
