@@ -92,3 +92,20 @@ export function syncIsStale(lastSync: string | null, now = new Date()): boolean 
   if (!lastSync) return true;
   return now.getTime() - new Date(lastSync).getTime() > 2 * 86400000;
 }
+
+/** Minutos de exercício por dia (Watch: maior total do dia; à mão: soma, vigoroso em dobro). */
+export function dailyMinutes(samples: HealthSample[], days: string[]): { date: string; minutes: number }[] {
+  return days.map((date) => {
+    const watch = Math.max(0, ...samples.filter((s) => s.date === date && s.kind === 'exercise_minutes' && s.source === 'watch').map((s) => s.value));
+    const manual = samples
+      .filter((s) => s.date === date && s.kind === 'workout' && s.source === 'manual')
+      .reduce((a, w) => a + w.value * (w.workoutKind !== 'strength' && w.intensity === 'vigorous' ? 2 : 1), 0);
+    return { date, minutes: Math.round(watch + manual) };
+  });
+}
+
+/** Quanto falta e o ritmo por dia até domingo (hoje incluso). */
+export function remainingPace(done: number, goal: number, daysLeft: number) {
+  const left = Math.max(0, goal - done);
+  return { left, perDay: daysLeft > 0 ? Math.ceil(left / daysLeft) : left, pct: goal > 0 ? done / goal : 0 };
+}

@@ -8,6 +8,8 @@ import { HeadCapture } from './HeadCapture';
 import { ALLERGENS, DIET, Toggles } from './Onboarding';
 import { WatchSetup } from './WatchSetup';
 import { flyCoins } from '../lib/fx';
+import { LineChart } from '../components/charts';
+import { DISH_BY_ID } from '@hp/core';
 
 export function ProfileScreen() {
   const app = useApp();
@@ -46,7 +48,7 @@ export function ProfileScreen() {
             {due ? 'Hora de se pesar' : 'Pesar-se'}
           </Btn>
         </div>
-        <WeightChart data={app.weighIns} target={p.targetWeightKg} />
+        <LineChart ariaLabel="Peso ao longo do tempo" unit="kg" target={p.targetWeightKg} data={app.weighIns.slice(-16).map((x) => ({ key: x.date, label: `${x.date.slice(8)}/${x.date.slice(5, 7)}`, value: x.weightKg }))} />
         <div className="mt-2 text-sm">
           <b>{weight.toLocaleString('pt-BR')} kg</b> · IMC {b.toFixed(1).replace('.', ',')} ({bmiLabel(b)})
         </div>
@@ -97,25 +99,6 @@ export function ProfileScreen() {
   );
 }
 
-function WeightChart({ data, target }: { data: { date: string; weightKg: number }[]; target: number | null }) {
-  if (data.length < 2) return <div className="grid h-24 place-items-center rounded-[var(--radius)] bg-bg2 text-xs text-mute">O gráfico aparece a partir da 2ª pesagem.</div>;
-  const pts = data.slice(-20);
-  const ys = [...pts.map((d) => d.weightKg), ...(target ? [target] : [])];
-  const min = Math.min(...ys) - 1;
-  const max = Math.max(...ys) + 1;
-  const W = 300;
-  const H = 100;
-  const x = (i: number) => (i / (pts.length - 1)) * (W - 20) + 10;
-  const y = (v: number) => H - 10 - ((v - min) / (max - min)) * (H - 20);
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Peso ao longo do tempo">
-      {target && <line x1={0} x2={W} y1={y(target)} y2={y(target)} stroke="var(--good)" strokeDasharray="4 4" />}
-      <polyline fill="none" stroke="var(--accent)" strokeWidth={3} strokeLinejoin="round" points={pts.map((d, i) => `${x(i)},${y(d.weightKg)}`).join(' ')} />
-      {pts.map((d, i) => <circle key={d.date} cx={x(i)} cy={y(d.weightKg)} r={3.5} fill="var(--accent)" />)}
-    </svg>
-  );
-}
-
 function WeighSheet({ open, onClose, onSaved }: { open: boolean; onClose: () => void; onSaved: () => void }) {
   const app = useApp();
   const [v, setV] = useState('');
@@ -163,6 +146,17 @@ function EditSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
         <Field label="Dieta (vale para a casa)"><Toggles all={DIET} value={f.restrictions} onChange={(v: Restriction[]) => setF({ ...f, restrictions: v })} /></Field>
         <Field label="Alergias"><Toggles all={ALLERGENS} value={f.allergies} onChange={(v: Restriction[]) => setF({ ...f, allergies: v })} /></Field>
         <Field label="Não como (vírgulas)"><input className={inputCls} value={f.dislikes.join(', ')} onChange={(e) => setF({ ...f, dislikes: e.target.value.split(',').map((s) => s.trim()) })} /></Field>
+        {f.blockedDishes.length > 0 && (
+          <Field label="Pratos que não quero ver sugeridos">
+            <div className="flex flex-wrap gap-2">
+              {f.blockedDishes.map((id) => (
+                <button key={id} className="rounded-full border-2 border-line px-3 py-1 text-xs" onClick={() => setF({ ...f, blockedDishes: f.blockedDishes.filter((x) => x !== id) })}>
+                  {DISH_BY_ID.get(id)?.name ?? id} ✕
+                </button>
+              ))}
+            </div>
+          </Field>
+        )}
         <div className="font-semibold">Metas de exercício e sono</div>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Aeróbico (min/sem)"><input className={inputCls} inputMode="numeric" value={g.aerobicMinutes} onChange={(e) => setGoal('aerobicMinutes', Number(e.target.value) || 0)} /></Field>

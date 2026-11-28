@@ -30,6 +30,8 @@ export interface ProfileRow {
   progressPct: number | null;
   sounds: boolean;
   onboarded: boolean;
+  favoriteDishes: string[];
+  blockedDishes: string[];
 }
 
 export interface Person {
@@ -46,6 +48,8 @@ export interface Person {
   allergies: Restriction[] | null;
   restrictions: Restriction[] | null;
   dislikes: string[] | null;
+  favoriteDishes: string[] | null;
+  blockedDishes: string[] | null;
 }
 
 export interface WeighIn { date: string; weightKg: number }

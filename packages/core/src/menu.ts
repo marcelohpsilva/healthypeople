@@ -18,6 +18,10 @@ export interface HouseholdPrefs {
   recentDishIds: string[];
   /** Refeição livre: dia (0 = seg ... 6 = dom) e refeição. Padrão: sábado à noite. */
   freeMeal?: { day: number; slot: MealSlot } | null;
+  /** Pratos marcados com ♥ por alguém da casa: entram primeiro (respeitando o rodízio). */
+  favorites?: string[];
+  /** Pratos que alguém pediu para não sugerir mais. */
+  blocked?: string[];
 }
 
 /** Gerador pseudoaleatório determinístico, para o mesmo cardápio sair igual em todos os aparelhos. */
@@ -93,15 +97,18 @@ export function swapOptions(dish: Dish, library: Dish[], restrictions: Restricti
  */
 export function planWeek(start: string, library: Dish[], prefs: HouseholdPrefs, seed = ''): PlannedMeal[] {
   const rnd = seededRandom(start + seed);
-  const fits = (d: Dish) => dishFits(d, prefs.restrictions) && !dishDisliked(d, prefs.dislikes);
+  const blocked = new Set(prefs.blocked ?? []);
+  const fav = new Set(prefs.favorites ?? []);
+  const fits = (d: Dish) => dishFits(d, prefs.restrictions) && !dishDisliked(d, prefs.dislikes) && !blocked.has(d.id);
   const fresh = (d: Dish) => !prefs.recentDishIds.includes(d.id);
 
   const pool = (slot: Dish['slot']) => {
     const ok = library.filter((d) => d.slot === slot && fits(d));
     const base = ok.length ? ok : library.filter((d) => d.slot === slot && dishFits(d, prefs.restrictions.filter((r) => DIET_RESTRICTIONS.includes(r))));
-    const preferred = shuffle(base.filter(fresh), rnd);
+    const favFresh = shuffle(base.filter((d) => fresh(d) && fav.has(d.id)), rnd);
+    const preferred = shuffle(base.filter((d) => fresh(d) && !fav.has(d.id)), rnd);
     const rest = shuffle(base.filter((d) => !fresh(d)), rnd);
-    return [...preferred, ...rest];
+    return [...favFresh, ...preferred, ...rest];
   };
 
   const mains = pool('main');
@@ -164,4 +171,26 @@ export function legumeDays(plan: PlannedMeal[], library: Dish[]): number {
   const days = new Set<string>();
   for (const m of plan) if (m.dishId && byId.get(m.dishId)?.hasLegumes) days.add(m.date);
   return days.size;
+}
+
+/**
+ * Opções para a pessoa escolher numa refeição: até `n` pratos do mesmo tipo que servem
+ * para a casa, com favoritos primeiro e sem os bloqueados nem o prato atual.
+ */
+export function menuOptions(
+  slot: Dish['slot'],
+  library: Dish[],
+  prefs: Pick<HouseholdPrefs, 'restrictions' | 'dislikes' | 'favorites' | 'blocked' | 'recentDishIds'>,
+  opts: { exclude?: string[]; n?: number; seed?: string; preferLegumes?: boolean } = {},
+): Dish[] {
+  const rnd = seededRandom(opts.seed ?? slot);
+  const fav = new Set(prefs.favorites ?? []);
+  const blocked = new Set(prefs.blocked ?? []);
+  const exclude = new Set(opts.exclude ?? []);
+  const ok = library.filter(
+    (d) => d.slot === slot && !exclude.has(d.id) && !blocked.has(d.id) && dishFits(d, prefs.restrictions) && !dishDisliked(d, prefs.dislikes),
+  );
+  const score = (d: Dish) =>
+    (fav.has(d.id) ? 4 : 0) + (prefs.recentDishIds.includes(d.id) ? -2 : 0) + (opts.preferLegumes && d.hasLegumes ? 2 : 0) + rnd();
+  return ok.sort((a, b) => score(b) - score(a)).slice(0, opts.n ?? 3);
 }

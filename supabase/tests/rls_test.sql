@@ -14,7 +14,7 @@ begin perform set_config('request.jwt.claim.sub', u, false); end $$;
 
 set role authenticated;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
-update profiles set progress_pct = 30 where id = auth.uid();
+update profiles set progress_pct = 30, favorite_dishes = '{moqueca-peixe}' where id = auth.uid();
 insert into weigh_ins (profile_id, date, weight_kg) values (auth.uid(), '2026-11-28', 90);
 insert into targets (profile_id, since, kcal_per_day, protein_g, fiber_g) values (auth.uid(), '2026-11-28', 2000, 128, 28);
 select invite_code as hcode from create_household('Casa A') \gset
@@ -37,6 +37,7 @@ do $$ begin
   assert (select kcal_per_day from people where display_name = 'a') = 2000, 'casa vê kcal para porções';
   assert (select progress_pct from people where display_name = 'a') = 30, 'casa vê % de progresso';
   assert (select count(*) from leagues) = 0, 'B não está na liga';
+  assert (select favorite_dishes from people where display_name = 'a') = '{moqueca-peixe}', 'casa vê favoritos';
 end $$;
 
 -- C (liga) não vê refeições nem semanas de A; vê nome mas não % (padrão: não compartilha).
@@ -48,6 +49,7 @@ do $$ begin
   assert (select count(*) from people where display_name = 'a') = 1, 'liga vê nome e avatar';
   assert (select progress_pct from people where display_name = 'a') is null, 'liga não vê % sem consentimento';
   assert (select kcal_per_day from people where display_name = 'a') is null, 'liga não vê kcal';
+  assert (select favorite_dishes from people where display_name = 'a') is null, 'liga não vê favoritos';
   assert (select count(*) from people where display_name = 'b') = 0, 'C não vê B';
   assert (select count(*) from ingest_tokens) = 0;
 end $$;

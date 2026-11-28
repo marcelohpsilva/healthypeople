@@ -39,6 +39,8 @@
   --warn: #ffd23f;
   --bad: #ff4d4d;
   --coin: #ffd23f;
+  /* série dos gráficos: validada (lightness, chroma, contraste) contra o card escuro */
+  --chart: #1ea8bd;
   --display: 'Press Start 2P', monospace;
   --radius: 6px;
   --shadow: 0 0 0 2px var(--line), 0 0 18px rgba(255, 62, 165, 0.15);
@@ -59,6 +61,7 @@
   --warn: #e0a400;
   --bad: #c62828;
   --coin: #e0a400;
+  --chart: #1f6fd1;
   --display: 'Oswald', 'Inter', sans-serif;
   --radius: 16px;
   --shadow: 0 2px 0 var(--line), 0 8px 24px rgba(120, 70, 20, 0.08);

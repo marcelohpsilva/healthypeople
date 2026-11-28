@@ -119,12 +119,10 @@ export function computeTargets(p: Profile, on: Date = new Date()): Targets {
 }
 
 export function mealTargets(kcalPerDay: number): Record<MealSlot, number> {
-  return {
-    breakfast: round(kcalPerDay * MEAL_SPLIT.breakfast),
-    lunch: round(kcalPerDay * MEAL_SPLIT.lunch),
-    snack: round(kcalPerDay * MEAL_SPLIT.snack),
-    dinner: round(kcalPerDay * MEAL_SPLIT.dinner),
-  };
+  const breakfast = round(kcalPerDay * MEAL_SPLIT.breakfast);
+  const lunch = round(kcalPerDay * MEAL_SPLIT.lunch);
+  const snack = round(kcalPerDay * MEAL_SPLIT.snack);
+  return { breakfast, lunch, snack, dinner: round(kcalPerDay) - breakfast - lunch - snack };
 }
 
 /** Progresso até a meta de peso, de 0 a 1. Sem meta ou objetivo de manter, retorna null. */

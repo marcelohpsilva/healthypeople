@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { useState } from 'react';
-import { DISHES, formatMeasure, swapOptions, THEMES, WEEKDAY_LONG, dayIndex, type Dish, type MealSlot } from '@hp/core';
+import { DISHES, formatMeasure, swapOptions, THEMES, WEEKDAY_LONG, dayIndex, dailyMinutes, remainingPace, type Dish, type MealSlot } from '@hp/core';
+import { useNavigate } from 'react-router-dom';
 import { useApp, SLOT_LABEL, type MealView } from '../state/app';
 import { Avatar, type Mood } from '../components/Avatar';
 import { Bar, Btn, Ring, Sheet, fmt } from '../components/ui';
@@ -21,7 +22,11 @@ export function Today() {
   const left = s.budget - s.spent;
   const pendingNeed = s.projected - s.spent;
   const healthy = left >= pendingNeed;
-  const ex = s.activity.aerobicMinutes / (s.aerobicGoal + s.bonusMinutes || 1);
+  const exGoal = s.aerobicGoal + s.bonusMinutes;
+  const ex = s.activity.aerobicMinutes / (exGoal || 1);
+  const pace = remainingPace(s.activity.aerobicMinutes, exGoal, 7 - dayIndex(app.today));
+  const todayMin = dailyMinutes(app.week!.health.map((h) => ({ date: h.date, kind: h.kind, value: h.value, source: h.source, workoutKind: h.workoutKind ?? undefined, intensity: h.intensity ?? undefined })), [app.today])[0].minutes;
+  const nav = useNavigate();
 
   const react = (m: Mood) => {
     setMood(m);
@@ -61,25 +66,41 @@ export function Today() {
         </div>
       </section>
 
+      <motion.button whileTap={{ scale: 0.98 }} onClick={() => nav('/exercicio')} className="card flex items-center gap-4 p-4 text-left">
+        <Ring value={ex} size={92} stroke={10}>
+          <div>
+            <div className="text-xl font-extrabold leading-none">{s.activity.aerobicMinutes}</div>
+            <div className="text-[10px] text-mute">de {exGoal} min</div>
+          </div>
+        </Ring>
+        <div className="flex-1 text-sm">
+          <div className="font-display text-xs text-mute">Exercício da semana</div>
+          {pace.left === 0 ? (
+            <div className="text-lg font-bold text-good">✓ Meta batida!</div>
+          ) : (
+            <div className="text-lg font-bold leading-tight">
+              Faltam {pace.left} min
+              <div className="text-sm font-normal text-mute">≈ {pace.perDay} min por dia até domingo</div>
+            </div>
+          )}
+          <div className="mt-1 flex items-center gap-2 text-xs">
+            <span>Força</span>
+            {Array.from({ length: p.activityGoals.strengthSessions }, (_, i) => (
+              <span key={i} className={`inline-block h-3 w-3 rounded-full border-2 border-line ${i < s.activity.strengthSessions ? 'bg-good' : ''}`} />
+            ))}
+            <span className="text-mute">
+              {s.activity.strengthSessions}/{p.activityGoals.strengthSessions}
+              {todayMin > 0 && ` · hoje ${todayMin} min`}
+            </span>
+          </div>
+        </div>
+        <span className="text-mute">›</span>
+      </motion.button>
+
       {meals.map((m) => (
         <MealCard key={m.slot} m={m} onMark={mark} onRecipe={() => setRecipe(m)} onSwap={() => setSwap(m)} onSlip={() => setSlip(m)} onUndo={() => app.undoMeal(m.date, m.slot)} />
       ))}
 
-      <section className="card flex items-center gap-4 p-4">
-        <Ring value={ex} size={72}>
-          <div>
-            <b>{s.activity.aerobicMinutes}</b>
-            <div className="text-[10px] text-mute">/{s.aerobicGoal + s.bonusMinutes}</div>
-          </div>
-        </Ring>
-        <div className="text-sm">
-          <div className="font-semibold">Exercício da semana</div>
-          <div className="text-mute">
-            Força {s.activity.strengthSessions}/{p.activityGoals.strengthSessions}
-            {s.bonusMinutes > 0 && ` · bônus +${s.bonusMinutes} min`}
-          </div>
-        </div>
-      </section>
 
       <RecipeSheet meal={recipe} onClose={() => setRecipe(null)} />
       <SwapSheet

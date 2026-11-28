@@ -297,3 +297,45 @@ describe('quantidades', () => {
     expect(s.projected).toBe(4000);
   });
 });
+
+import { menuOptions, dailyMinutes, remainingPace } from '../src/index.ts';
+describe('escolha de cardápio', () => {
+  const prefs = { restrictions: [] as never[], dislikes: [], recentDishIds: [] };
+  it('favoritos primeiro, bloqueados fora', () => {
+    const o = menuOptions('main', DISHES, { ...prefs, favorites: ['moqueca-peixe'], blocked: ['arroz-feijao-frango'] }, { n: 5 });
+    expect(o[0].id).toBe('moqueca-peixe');
+    expect(o.map((d) => d.id)).not.toContain('arroz-feijao-frango');
+  });
+  it('planWeek respeita bloqueio e prioriza favorito', () => {
+    const plan = planWeek('2026-11-23', DISHES, { ...prefs, favorites: ['dal-lentilha'], blocked: ['feijoada-leve'] }, 'x');
+    expect(plan.some((m) => m.dishId === 'dal-lentilha')).toBe(true);
+    expect(plan.some((m) => m.dishId === 'feijoada-leve')).toBe(false);
+  });
+  it('sementes diferentes geram semanas diferentes', () => {
+    const a = planWeek('2026-11-23', DISHES, prefs, 'a').map((m) => m.dishId).join();
+    const b = planWeek('2026-11-23', DISHES, prefs, 'b').map((m) => m.dishId).join();
+    expect(a).not.toBe(b);
+  });
+});
+describe('exercício diário', () => {
+  it('minutos por dia e ritmo', () => {
+    const d = dailyMinutes([
+      { date: 'a', kind: 'exercise_minutes', value: 20, source: 'watch' },
+      { date: 'a', kind: 'exercise_minutes', value: 35, source: 'watch' },
+      { date: 'b', kind: 'workout', value: 15, source: 'manual', workoutKind: 'aerobic', intensity: 'vigorous' },
+    ], ['a', 'b', 'c']);
+    expect(d.map((x) => x.minutes)).toEqual([35, 30, 0]);
+    expect(remainingPace(65, 150, 4)).toEqual({ left: 85, perDay: 22, pct: 65 / 150 });
+  });
+});
+
+describe('soma das refeições', () => {
+  it('fecha exatamente a meta do dia', () => {
+    for (const k of [1930, 1987, 2153, 1200]) {
+      const m = mealKcalForDay(k, 0);
+      expect(m.breakfast + m.lunch + m.snack + m.dinner).toBe(k);
+      const t = mealTargets(k);
+      expect(t.breakfast + t.lunch + t.snack + t.dinner).toBe(k);
+    }
+  });
+});

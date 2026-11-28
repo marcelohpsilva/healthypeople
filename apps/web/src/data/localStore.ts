@@ -34,7 +34,9 @@ const empty = (): DB => ({
 
 function load(): DB {
   try {
-    return { ...empty(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') };
+    const d = { ...empty(), ...JSON.parse(localStorage.getItem(KEY) ?? '{}') } as DB;
+    if (d.profile) d.profile = { ...newProfile(d.profile.id, d.profile.displayName), ...d.profile };
+    return d;
   } catch {
     return empty();
   }
@@ -50,13 +52,16 @@ function save() {
 }
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2));
 
-export const newProfile = (id: string, name: string): ProfileRow => ({
+// function (e não const): é usada por load() logo no carregamento do módulo.
+export function newProfile(id: string, name: string): ProfileRow {
+  return {
   id, displayName: name, sex: null, birthDate: null, heightCm: null, startWeightKg: null, targetWeightKg: null,
   activity: null, goal: null, pace: null, restrictions: [], allergies: [], dislikes: [], safetyFlags: {},
   activityGoals: { aerobicMinutes: 150, strengthSessions: 2, stepsPerDay: 7000, sleepHours: 7, sleepNights: 5 },
   rampStart: null, theme: 'arcade', bodyType: 'a', startStage: 3, stage: 3, avatarUrl: null, avatarEnabled: true,
-  equipped: {}, progressPct: null, sounds: false, onboarded: false,
-});
+  equipped: {}, progressPct: null, sounds: false, onboarded: false, favoriteDishes: [], blockedDishes: [],
+  };
+}
 
 const between = (d: string, a: string, b: string) => d >= a && d <= b;
 
@@ -71,6 +76,7 @@ export function createLocalStore(): Store {
       id: p.id, displayName: p.displayName, avatarUrl: p.avatarUrl, stage: p.stage, bodyType: p.bodyType, theme: p.theme,
       equipped: p.equipped, avatarEnabled: p.avatarEnabled, progressPct: p.progressPct,
       kcalPerDay: db.targets.at(-1)?.kcalPerDay ?? null, allergies: p.allergies, restrictions: p.restrictions, dislikes: p.dislikes,
+      favoriteDishes: p.favoriteDishes ?? [], blockedDishes: p.blockedDishes ?? [],
     };
   };
 

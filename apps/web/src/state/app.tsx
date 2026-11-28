@@ -64,6 +64,10 @@ interface AppState {
   weighIn: (kg: number) => Promise<void>;
   saveProfile: (p: Partial<ProfileRow>) => Promise<void>;
   swapPlannedDish: (date: string, slot: MealSlot, dishId: string) => Promise<void>;
+  /** Gera outra sugestão para os dias que ainda não passaram (mantém o que já foi comido). */
+  regenerateWeek: () => Promise<void>;
+  toggleFavorite: (dishId: string) => Promise<void>;
+  blockDish: (dishId: string) => Promise<void>;
   dismissPhaseEnd: () => Promise<void>;
   setPhaseEnd: (v: AppState['phaseEnd']) => void;
 }
@@ -85,6 +89,18 @@ export function toProfile(p: ProfileRow, weightKg: number): Profile {
   };
 }
 
+/** Favoritos e bloqueados somados de todos da casa. */
+export function houseChoices(people: Person[]) {
+  return {
+    favorites: [...new Set(people.flatMap((p) => p.favoriteDishes ?? []))],
+    blocked: [...new Set(people.flatMap((p) => p.blockedDishes ?? []))],
+  };
+}
+
+const toRow = (m: { date: string; slot: MealSlot; dishId: string | null; leftoverOf?: string; free?: boolean }): MealPlanRow => ({
+  date: m.date, slot: m.slot, dishId: m.dishId, leftoverOf: m.leftoverOf ?? null, isFree: !!m.free,
+});
+
 const toSamples = (h: HealthRow[]): HealthSample[] =>
   h.map((x) => ({ date: x.date, kind: x.kind, value: x.value, source: x.source, workoutKind: x.workoutKind ?? undefined, intensity: x.intensity ?? undefined }));
 
@@ -93,7 +109,7 @@ export function currentWeight(p: ProfileRow | null, w: WeighIn[]): number {
 }
 
 export function AppProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<Omit<AppState, 'reload' | 'meals' | 'markMeal' | 'logSlip' | 'undoMeal' | 'addWorkout' | 'weighIn' | 'saveProfile' | 'swapPlannedDish' | 'dismissPhaseEnd' | 'setPhaseEnd'>>({
+  const [state, setState] = useState<Omit<AppState, 'reload' | 'meals' | 'markMeal' | 'logSlip' | 'undoMeal' | 'addWorkout' | 'weighIn' | 'saveProfile' | 'swapPlannedDish' | 'dismissPhaseEnd' | 'setPhaseEnd' | 'regenerateWeek' | 'toggleFavorite' | 'blockDish'>>({
     loading: true, error: null, userId: null, profile: null, targets: null, household: null, people: [], weighIns: [],
     today: toISODate(new Date()), week: null, streakDays: 0, coinBalance: 0, phaseEnd: null,
   });
@@ -109,9 +125,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         const restrictions = [...new Set(people.flatMap((p) => p.restrictions ?? []))] as Restriction[];
         const dislikes = [...new Set(people.flatMap((p) => p.dislikes ?? []))];
         const recent = await store.recentDishIds(start);
-        plan = planWeek(start, DISHES, { restrictions, dislikes, recentDishIds: recent, freeMeal: household.freeMeal }, household.id).map((m) => ({
-          date: m.date, slot: m.slot, dishId: m.dishId, leftoverOf: m.leftoverOf ?? null, isFree: !!m.free,
-        }));
+        plan = planWeek(start, DISHES, { ...houseChoices(people), restrictions, dislikes, recentDishIds: recent, freeMeal: household.freeMeal }, household.id).map(toRow);
         await store.savePlan(start, plan);
       }
       const [logs, adjustments, health, row] = await Promise.all([
@@ -333,6 +347,50 @@ export function AppProvider({ children }: { children: ReactNode }) {
     await refreshWeek();
   };
 
+  const regenerateWeek: AppState['regenerateWeek'] = async () => {
+    const s = ref.current;
+    if (!s.week || !s.household) return;
+    const restrictions = [...new Set(s.people.flatMap((p) => p.restrictions ?? []))] as Restriction[];
+    const dislikes = [...new Set(s.people.flatMap((p) => p.dislikes ?? []))];
+    const recent = await store.recentDishIds(s.week.start);
+    const fresh = planWeek(s.week.start, DISHES, {
+      ...houseChoices(s.people), restrictions, dislikes, freeMeal: s.household.freeMeal,
+      // evita repetir os pratos da sugestão atual
+      recentDishIds: [...recent, ...s.week.plan.map((m) => m.dishId).filter((x): x is string => !!x)],
+    }, `${s.household.id}-${Date.now()}`).map(toRow);
+    const logged = new Set(s.week.logs.map((l) => `${l.date}|${l.slot}`));
+    const keep = (m: MealPlanRow) => m.date < s.today || logged.has(`${m.date}|${m.slot}`);
+    const old = new Map(s.week.plan.map((m) => [`${m.date}|${m.slot}`, m]));
+    const merged = fresh.map((m) => {
+      const prev = old.get(`${m.date}|${m.slot}`);
+      if (prev && keep(prev)) return prev;
+      // marmita de um prato que já foi cozinhado (dia que passou): acompanha o prato antigo
+      if (m.leftoverOf) {
+        const src = old.get(m.leftoverOf);
+        if (src && keep(src)) return { ...m, dishId: src.dishId };
+      }
+      return m;
+    });
+    await store.savePlan(s.week.start, merged);
+    await refreshWeek();
+  };
+
+  const toggleFavorite: AppState['toggleFavorite'] = async (id) => {
+    const p = ref.current.profile!;
+    const has = p.favoriteDishes.includes(id);
+    await store.saveProfile({ favoriteDishes: has ? p.favoriteDishes.filter((x) => x !== id) : [...p.favoriteDishes, id] });
+    await reload();
+  };
+
+  const blockDish: AppState['blockDish'] = async (id) => {
+    const p = ref.current.profile!;
+    await store.saveProfile({
+      blockedDishes: [...new Set([...p.blockedDishes, id])],
+      favoriteDishes: p.favoriteDishes.filter((x) => x !== id),
+    });
+    await reload();
+  };
+
   const dismissPhaseEnd = async () => {
     const s = ref.current;
     if (s.phaseEnd) {
@@ -353,6 +411,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const value = useMemo<AppState>(
     () => ({
       ...state, reload, meals, markMeal, logSlip, undoMeal, addWorkout, weighIn, saveProfile, swapPlannedDish, dismissPhaseEnd,
+      regenerateWeek, toggleFavorite, blockDish,
       setPhaseEnd: (v) => setState((x) => ({ ...x, phaseEnd: v })),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -2,7 +2,8 @@ import { motion } from 'framer-motion';
 import { useEffect, useMemo, useState } from 'react';
 import { DISH_BY_ID, DISHES, mealTargets, shoppingList, swapOptions, THEMES, WEEKDAY_SHORT, type MealSlot, type Restriction } from '@hp/core';
 import { store } from '../data';
-import { useApp, SLOT_LABEL } from '../state/app';
+import { useApp, SLOT_LABEL, SLOTS } from '../state/app';
+import { DishPicker } from './DishPicker';
 import { Bar, Btn, Sheet, Stars, fmt } from '../components/ui';
 
 export function Week() {
@@ -13,6 +14,7 @@ export function Week() {
   const [tab, setTab] = useState<'map' | 'shop'>('map');
   const [change, setChange] = useState<{ date: string; slot: MealSlot } | null>(null);
   const [checks, setChecks] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     store.shoppingChecks(w.start).then(setChecks);
@@ -89,30 +91,45 @@ export function Week() {
       </div>
 
       {tab === 'map' ? (
-        w.days.map((d, i) => (
-          <section key={d} className="card p-3 text-sm">
-            <div className="font-display mb-2 text-xs text-accent">
-              {WEEKDAY_SHORT[i]} {d.slice(8)}/{d.slice(5, 7)}
-            </div>
-            {(['lunch', 'dinner'] as MealSlot[]).map((slot) => {
-              const p = w.plan.find((x) => x.date === d && x.slot === slot);
-              const dish = p?.dishId ? DISH_BY_ID.get(p.dishId) : null;
-              return (
-                <div key={slot} className="flex items-center justify-between gap-2 py-1">
-                  <div>
-                    <span className="text-mute">{SLOT_LABEL[slot]}: </span>
-                    {p?.isFree ? 'Refeição livre' : p?.leftoverOf ? `Marmita: ${dish?.name}` : dish?.name ?? '—'}
-                  </div>
-                  {!p?.leftoverOf && d >= app.today && (
-                    <button className="shrink-0 text-xs text-accent" onClick={() => setChange({ date: d, slot })}>
-                      trocar
-                    </button>
-                  )}
-                </div>
-              );
-            })}
+        <>
+          <section className="card flex items-center gap-3 p-3 text-sm">
+            <div className="flex-1 text-mute">Não gostou da semana? Gere outra sugestão para os dias que faltam, ou troque cada refeição.</div>
+            <Btn className="shrink-0 !px-3 text-sm" disabled={busy} onClick={async () => {
+              setBusy(true);
+              await app.regenerateWeek();
+              setBusy(false);
+            }}>{busy ? 'Gerando…' : '🎲 Outra semana'}</Btn>
           </section>
-        ))
+          {w.days.map((d, i) => (
+            <section key={d} className={`card p-3 text-sm ${d < app.today ? 'opacity-60' : ''}`}>
+              <div className="font-display mb-1 text-xs text-accent">
+                {WEEKDAY_SHORT[i]} {d.slice(8)}/{d.slice(5, 7)}
+              </div>
+              {SLOTS.map((slot) => {
+                const p = w.plan.find((x) => x.date === d && x.slot === slot);
+                const dish = p?.dishId ? DISH_BY_ID.get(p.dishId) : null;
+                const fav = dish && app.profile!.favoriteDishes.includes(dish.id);
+                const locked = d < app.today || w.logs.some((l) => l.date === d && l.slot === slot);
+                return (
+                  <div key={slot} className="flex items-center justify-between gap-2 border-b border-line/60 py-1.5 last:border-0">
+                    <div className="min-w-0">
+                      <span className="text-xs text-mute">{SLOT_LABEL[slot]}</span>
+                      <div className="truncate">
+                        {p?.isFree ? 'Refeição livre 🎉' : p?.leftoverOf ? `Marmita: ${dish?.name}` : dish?.name ?? '—'}
+                        {fav && <span className="ml-1 text-accent">♥</span>}
+                      </div>
+                    </div>
+                    {!p?.leftoverOf && !locked && (
+                      <button className="shrink-0 rounded-full border-2 border-line px-3 py-1 text-xs text-accent" onClick={() => setChange({ date: d, slot })}>
+                        escolher
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+        </>
       ) : (
         <section className="card p-3 text-sm">
           <p className="mb-2 text-xs text-mute">Lista da casa para a semana, já com as porções de todos e as marmitas.</p>
@@ -140,26 +157,25 @@ export function Week() {
         </section>
       )}
 
-      <Sheet open={!!change} onClose={() => setChange(null)} title="Trocar prato">
-        <div className="flex flex-col gap-2">
-          {change &&
-            (() => {
-              const p = w.plan.find((x) => x.date === change.date && x.slot === change.slot);
-              const base = p?.dishId ? DISH_BY_ID.get(p.dishId) : DISHES.find((d) => d.slot === 'main')!;
-              const opts = [...swapOptions(base!, DISHES, restr), ...DISHES.filter((d) => d.slot === 'main' && !restr.some((r) => d.contains.includes(r)))].filter((d, i, a) => a.findIndex((x) => x.id === d.id) === i && d.id !== base?.id).slice(0, 12);
-              return opts.map((d) => (
-                <Btn key={d.id} variant="soft" className="text-left text-sm" onClick={async () => {
-                  setChange(null);
-                  await app.swapPlannedDish(change.date, change.slot, d.id);
-                }}>
-                  {d.name}
-                  {d.hasLegumes && <span className="ml-1 text-xs text-good">· leguminosa</span>}
-                </Btn>
-              ));
-            })()}
-          <p className="text-xs text-mute">A troca vale para a casa inteira. Se o jantar rende marmita, ela acompanha.</p>
-        </div>
-      </Sheet>
+      {change && (() => {
+        const p = w.plan.find((x) => x.date === change.date && x.slot === change.slot);
+        const kind = change.slot === 'breakfast' ? 'breakfast' : change.slot === 'snack' ? 'snack' : 'main';
+        const mealKcal = app.meals(change.date).find((m) => m.slot === change.slot)?.kcal ?? 500;
+        return (
+          <DishPicker
+            open
+            kind={kind}
+            currentId={p?.dishId ?? null}
+            mealKcal={mealKcal}
+            title={`${SLOT_LABEL[change.slot]} · ${WEEKDAY_SHORT[w.days.indexOf(change.date)]}`}
+            onClose={() => setChange(null)}
+            onPick={async (d) => {
+              setChange(null);
+              await app.swapPlannedDish(change.date, change.slot, d.id);
+            }}
+          />
+        );
+      })()}
     </div>
   );
 }

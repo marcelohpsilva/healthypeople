@@ -79,11 +79,10 @@ export function summarizePhase(args: {
 
 /** Distribui a redução de um dia entre as 4 refeições, na mesma proporção da divisão diária. */
 export function mealKcalForDay(dailyKcal: number, reduction: number): Record<MealSlot, number> {
-  const day = dailyKcal - reduction;
-  return {
-    breakfast: Math.round(day * MEAL_SPLIT.breakfast),
-    lunch: Math.round(day * MEAL_SPLIT.lunch),
-    snack: Math.round(day * MEAL_SPLIT.snack),
-    dinner: Math.round(day * MEAL_SPLIT.dinner),
-  };
+  const day = Math.round(dailyKcal - reduction);
+  const breakfast = Math.round(day * MEAL_SPLIT.breakfast);
+  const lunch = Math.round(day * MEAL_SPLIT.lunch);
+  const snack = Math.round(day * MEAL_SPLIT.snack);
+  // o jantar fecha a conta, para as 4 refeições somarem exatamente a meta do dia
+  return { breakfast, lunch, snack, dinner: day - breakfast - lunch - snack };
 }
