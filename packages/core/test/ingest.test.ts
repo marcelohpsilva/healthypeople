@@ -61,3 +61,23 @@ describe('sono com estágio', () => {
     expect(rows.find((r) => r.kind === 'sleep_hours')!.value).toBe(6);
   });
 });
+
+import { readFileSync } from 'node:fs';
+import { durationHours } from '../../../supabase/functions/health-ingest/parse.ts';
+describe('sono real do Atalhos (iOS atual, duração em cronômetro)', () => {
+  it('durações', () => {
+    expect(durationHours('3:00')).toBeCloseTo(3 / 60);
+    expect(durationHours('1:04:32')).toBeCloseTo(1 + 4 / 60 + 32 / 3600);
+    expect(durationHours('30')).toBeCloseTo(30 / 3600);
+    expect(durationHours('7 hr 20 min')).toBeCloseTo(7 + 1 / 3);
+    expect(durationHours('20 min')).toBeCloseTo(1 / 3);
+  });
+  it('noites com horas plausíveis', () => {
+    const txt = readFileSync(new URL('./fixtures/sono-atalho.txt', import.meta.url), 'utf8');
+    const { rows, errors } = parsePayload({ sleep_hours: txt });
+    expect(errors).toEqual([]);
+    const byDay = Object.fromEntries(rows.map((r) => [r.date, r.value]));
+    console.log('horas de sono por noite:', byDay);
+    for (const h of Object.values(byDay)) expect(h).toBeGreaterThan(3), expect(h).toBeLessThan(11);
+  });
+});

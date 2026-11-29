@@ -51,6 +51,25 @@ const DAILY: Record<string, IngestRow['kind']> = {
   active_energy: 'active_energy',
 };
 
+/**
+ * Duração em horas. O Atalhos (iOS atual) escreve como cronômetro:
+ * "1:04:32" = h:mm:ss, "3:00" = m:ss, "30" = segundos. Também aceita "7 hr 20 min" e "20 min".
+ */
+export function durationHours(raw: string): number {
+  const t = raw.trim();
+  const parts = t.split(':');
+  if (parts.length >= 2 && parts.every((x) => /^\d+(?:[.,]\d+)?$/.test(x))) {
+    const n = parts.map((x) => Number(x.replace(',', '.')));
+    const [h, m, sec] = n.length === 3 ? n : [0, n[0], n[1]];
+    return h + m / 60 + sec / 3600;
+  }
+  if (/^\d+(?:[.,]\d+)?$/.test(t)) return Number(t.replace(',', '.')) / 3600; // só número: segundos
+  if (/\b(h|hr|hrs|hora|horas|hour|hours)\b/i.test(t)) return toNumber(t);
+  if (/min/i.test(t)) return toNumber(t) / 60;
+  if (/\b(s|sec|secs|seg|second|seconds)\b/i.test(t)) return toNumber(t) / 3600;
+  return NaN;
+}
+
 /** Linha "data;valor" (ou com | ou tab). */
 function splitLine(line: string): string[] {
   return line.split(/[;|\t]/).map((x) => x.trim());
@@ -92,10 +111,7 @@ export function parsePayload(body: Record<string, ListLike>): { rows: IngestRow[
     const [d0, v0, stage = ''] = splitLine(line);
     if (/in bed|awake|na cama|acordad/i.test(stage)) continue;
     const d = toDate(d0 ?? '');
-    const raw = v0 ?? '';
-    let n = toNumber(raw);
-    // só minutos ("20 min") ou número grande demais para horas: converte para horas
-    if ((/min/i.test(raw) && !/\b(h|hr|hrs|hora|horas|hour|hours)\b/i.test(raw)) || n > 24) n = n / 60;
+    const n = durationHours(v0 ?? '');
     if (d && Number.isFinite(n)) add(d, 'sleep_hours', n);
     else errors.push(`sleep_hours: linha ignorada "${line.slice(0, 40)}"`);
   }
@@ -116,10 +132,7 @@ export function parsePayload(body: Record<string, ListLike>): { rows: IngestRow[
   for (const line of toList(body.workouts)) {
     const [start, name = 'Treino', dur = ''] = splitLine(line);
     const d = toDate(start ?? '');
-    let minutes = toNumber(dur);
-    if (/h|hr|hora|hour/i.test(dur) && !/min/i.test(dur)) minutes = minutes * 60;
-    else if (/h|hr|hora|hour/i.test(dur)) minutes = minutes * 60;
-    if (minutes > 600) minutes = minutes / 60;
+    const minutes = durationHours(dur) * 60;
     if (!d || !Number.isFinite(minutes)) {
       errors.push(`workouts: linha ignorada "${line.slice(0, 40)}"`);
       continue;
