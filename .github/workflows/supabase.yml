@@ -41,7 +41,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
-          if [ -n "$GEMINI_API_KEY" ]; then supabase secrets set --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" GEMINI_API_KEY="$GEMINI_API_KEY"; else echo "GEMINI_API_KEY ainda não configurada"; fi
+          if [ -n "$GEMINI_API_KEY" ]; then supabase secrets set --remote --yes GEMINI_API_KEY="$GEMINI_API_KEY"; else echo "GEMINI_API_KEY ainda não configurada"; fi
       - name: Edge Functions
         if: steps.cfg.outputs.ready == 'true'
         run: |
