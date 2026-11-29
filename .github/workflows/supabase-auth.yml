@@ -1,0 +1,40 @@
+name: Configurar login do Supabase
+
+# Ajusta o login por código (Supabase Auth) pela API de gerenciamento, sem abrir o painel:
+# endereço do app, código de 6 dígitos e o texto dos emails (supabase/templates/codigo.html).
+# Roda manualmente ou quando o modelo do email muda.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['supabase/templates/**', '.github/workflows/supabase-auth.yml']
+
+jobs:
+  auth:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Atualizar configuração do login
+        env:
+          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: |
+          if [ -z "$TOKEN" ] || [ -z "$REF" ]; then echo "::warning::Segredos do Supabase ausentes"; exit 0; fi
+          BODY=$(jq -n --rawfile html supabase/templates/codigo.html --arg site "$SITE" '{
+            site_url: $site,
+            uri_allow_list: ($site + "**"),
+            mailer_otp_length: 6,
+            mailer_otp_exp: 3600,
+            mailer_subjects_magic_link: "Seu código do Healthy People",
+            mailer_templates_magic_link_content: $html,
+            mailer_subjects_confirmation: "Seu código do Healthy People",
+            mailer_templates_confirmation_content: $html
+          }')
+          code=$(curl -sS -o resp.json -w '%{http_code}' -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY")
+          echo "HTTP $code"
+          if [ "$code" -ge 300 ]; then cat resp.json; exit 1; fi
+          # Mostra só o que foi aplicado (nada sensível)
+          jq '{site_url, uri_allow_list, mailer_otp_length, mailer_otp_exp, mailer_subjects_magic_link, smtp_host,
+               template_tem_codigo: (.mailer_templates_magic_link_content | contains("{{ .Token }}"))}' resp.json
