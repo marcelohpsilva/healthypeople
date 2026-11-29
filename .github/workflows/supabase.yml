@@ -35,7 +35,7 @@ jobs:
         run: supabase link --project-ref ${{ secrets.SUPABASE_PROJECT_REF }}
       - name: Migrations
         if: steps.cfg.outputs.ready == 'true'
-        run: supabase db push --remote --include-seed
+        run: supabase db push --remote --include-seed --yes
       - name: Segredo do Gemini
         if: steps.cfg.outputs.ready == 'true'
         env:
