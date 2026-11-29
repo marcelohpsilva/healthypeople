@@ -6,7 +6,7 @@ site_url = "https://marcelohpsilva.github.io/healthypeople/"
 additional_redirect_urls = ["http://localhost:5173"]
 
 [auth.email]
-enable_signup = true
+enabled = true
 # Login por código de 6 dígitos (o template do email precisa usar {{ .Token }}).
 otp_length = 6
 otp_expiry = 3600
