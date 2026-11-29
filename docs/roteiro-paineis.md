@@ -19,19 +19,13 @@ O código, o banco, as funções e o deploy estão no repositório. Faltam só a
 
 ## 3. Login por código no email (3 min)
 
-1. **Authentication → URL Configuration**: Site URL = `https://marcelohpsilva.github.io/healthypeople/`.
-2. **Authentication → Email Templates → Magic Link**: troque o corpo por:
-   ```html
-   <h2>Seu código do Healthy People</h2>
-   <p>Digite este código no app:</p>
-   <p style="font-size:32px;letter-spacing:8px"><b>{{ .Token }}</b></p>
-   <p>Ele vale por 1 hora. Se não foi você, ignore este email.</p>
-   ```
-   Faça o mesmo em **Confirm signup** (o primeiro login de cada pessoa usa esse modelo).
-3. **Importante, envio de email:** o email padrão do Supabase só envia para membros do projeto e tem limite de poucos emails por hora. Para os amigos entrarem, configure um SMTP grátis em **Authentication → Emails → SMTP Settings**. O mais simples é o Gmail:
-   - crie uma senha de app em https://myaccount.google.com/apppasswords (exige verificação em 2 etapas);
-   - Host `smtp.gmail.com`, porta `465`, usuário = seu Gmail, senha = a senha de app, remetente = seu Gmail.
-4. Em **Authentication → Rate Limits**, deixe pelo menos 30 emails por hora.
+O workflow **Configurar login do Supabase** faz a configuração pela API: endereço do app, código de 6 dígitos e o texto do email. No plano grátis, o Supabase só deixa mudar o texto do email com um envio próprio (SMTP), então o envio passa pelo Gmail:
+
+1. Crie uma senha de app do Google em https://myaccount.google.com/apppasswords (exige a verificação em 2 etapas ligada). Nome: `Healthy People`. Copie a senha de 16 letras.
+2. No GitHub, crie os secrets `SMTP_USER` (o seu endereço do Gmail) e `SMTP_PASSWORD` (a senha de app, sem espaços).
+3. Rode o workflow **Configurar login do Supabase** em Actions. Ele mostra `email_tem_codigo: true` quando terminar.
+
+O envio pelo Gmail também libera o login dos amigos: o envio padrão do Supabase só manda email para os membros do projeto.
 
 ## 4. Chave do Gemini (2 min)
 
