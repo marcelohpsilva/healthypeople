@@ -45,6 +45,6 @@ jobs:
       - name: Edge Functions
         if: steps.cfg.outputs.ready == 'true'
         run: |
-          supabase functions deploy health-ingest --no-verify-jwt --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase functions deploy estimate-dish --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
-          supabase functions deploy rebalance-tip --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+          supabase functions deploy health-ingest --no-verify-jwt --remote --yes
+          supabase functions deploy estimate-dish --remote --yes
+          supabase functions deploy rebalance-tip --remote --yes
