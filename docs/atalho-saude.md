@@ -31,7 +31,7 @@ No app **Shortcuts**: **+** → toque no nome no topo → **Rename** → **Sincr
 
 **Sono:** mesmo bloco com *Type* = **Sleep** (Sleep Analysis), sem *Group by*, com o filtro extra *Value is not In Bed* e *is not Awake*. No Text, use **End Date** (`yyyy-MM-dd`) `;` **Duration**. Variável `sleep_hours`.
 
-**Treinos:** **Find Health Samples** com *Type* = **Workouts**, últimos 2 dias. No Text: **Start Date** (ISO 8601) `;` **Workout Type** `;` **Duration**. Variável `workouts`.
+**Treinos:** no iOS atual, *Find Health Samples* não lista treinos e não há ação para buscá-los (testado em 29/11/2026). Os minutos do treino entram em *Exercise Minutes*; os treinos de força são lançados à mão no app. O campo `workouts` continua aceito pelo servidor, caso a Apple volte a oferecer.
 
 **Enviar:** **Get Contents of URL** → URL do Perfil → Apple Watch; *Method* **POST**; *Headers*: `X-Ingest-Token` = o token; *Request Body* **JSON**, um campo de texto para cada variável acima. Para testar, um **Show Result** no fim mostra `{"ok":true,"saved":N}`.
 
