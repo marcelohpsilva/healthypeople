@@ -27,8 +27,10 @@ export function Login() {
   const verify = async () => {
     setBusy(true);
     setErr(null);
+    // Se a conexão travar, não deixa a tela presa em "Entrando…".
+    const timeout = new Promise<never>((_, rej) => setTimeout(() => rej(new Error('Demorou demais para entrar. Confira a internet e tente de novo.')), 20000));
     try {
-      await store.verifyCode(email.trim().toLowerCase(), code);
+      await Promise.race([store.verifyCode(email.trim().toLowerCase(), code), timeout]);
     } catch (e) {
       setErr((e as Error).message);
       setBusy(false);

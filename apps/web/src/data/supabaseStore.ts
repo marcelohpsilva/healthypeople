@@ -81,7 +81,11 @@ export function createSupabaseStore(url: string, anonKey: string): Store {
       uid = null;
     },
     onAuthChange(cb) {
-      const { data } = sb.auth.onAuthStateChange(() => cb());
+      // Nunca chamar o Supabase dentro do aviso de login: a biblioteca espera o aviso terminar
+      // para concluir o login, e o app ficava preso em "Entrando…". Adia para depois.
+      const { data } = sb.auth.onAuthStateChange(() => {
+        setTimeout(cb, 0);
+      });
       return () => data.subscription.unsubscribe();
     },
 
