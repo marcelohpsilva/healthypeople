@@ -1,8 +1,10 @@
 name: Configurar login do Supabase
 
-# Ajusta o login por código (Supabase Auth) pela API de gerenciamento, sem abrir o painel:
-# endereço do app, código de 6 dígitos e o texto dos emails (supabase/templates/codigo.html).
-# Roda manualmente ou quando o modelo do email muda.
+# Ajusta o login por código (Supabase Auth) pela API de gerenciamento, sem abrir o painel.
+# 1) Sempre: endereço do app e código de 6 dígitos (permitido no plano grátis).
+# 2) Com SMTP_USER e SMTP_PASSWORD (senha de app do Gmail) nos segredos: envio pelo Gmail
+#    e o email com o código (supabase/templates/codigo.html). No plano grátis, o Supabase só
+#    deixa mudar o texto do email com um envio próprio (SMTP).
 on:
   workflow_dispatch:
   push:
@@ -12,29 +14,41 @@ on:
 jobs:
   auth:
     runs-on: ubuntu-latest
+    env:
+      TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SMTP_USER: ${{ secrets.SMTP_USER }}
+      SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+      SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
     steps:
       - uses: actions/checkout@v4
       - name: Atualizar configuração do login
-        env:
-          TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
-          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
         run: |
           if [ -z "$TOKEN" ] || [ -z "$REF" ]; then echo "::warning::Segredos do Supabase ausentes"; exit 0; fi
-          BODY=$(jq -n --rawfile html supabase/templates/codigo.html --arg site "$SITE" '{
-            site_url: $site,
-            uri_allow_list: ($site + "**"),
-            mailer_otp_length: 6,
-            mailer_otp_exp: 3600,
+          patch() {
+            code=$(curl -sS -o resp.json -w '%{http_code}' -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
+              -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$1")
+            echo "HTTP $code"
+            if [ "$code" -ge 300 ]; then jq -r '.message // .' resp.json; return 1; fi
+          }
+
+          echo "== Endereço do app e código de 6 dígitos"
+          patch "$(jq -n --arg site "$SITE" '{site_url: $site, uri_allow_list: ($site + "**"), mailer_otp_length: 6, mailer_otp_exp: 3600}')"
+
+          if [ -z "$SMTP_USER" ] || [ -z "$SMTP_PASSWORD" ]; then
+            echo "::warning::Falta SMTP_USER e SMTP_PASSWORD (senha de app do Gmail). Sem eles, o email continua com link, não com código. Ver docs/roteiro-paineis.md, passo 3."
+            exit 0
+          fi
+
+          echo "== Envio pelo Gmail e email com o código"
+          patch "$(jq -n --rawfile html supabase/templates/codigo.html --arg u "$SMTP_USER" --arg p "$SMTP_PASSWORD" '{
+            smtp_host: "smtp.gmail.com", smtp_port: "465", smtp_user: $u, smtp_pass: $p,
+            smtp_admin_email: $u, smtp_sender_name: "Healthy People",
+            rate_limit_email_sent: 30,
             mailer_subjects_magic_link: "Seu código do Healthy People",
             mailer_templates_magic_link_content: $html,
             mailer_subjects_confirmation: "Seu código do Healthy People",
             mailer_templates_confirmation_content: $html
-          }')
-          code=$(curl -sS -o resp.json -w '%{http_code}' -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
-            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" -d "$BODY")
-          echo "HTTP $code"
-          if [ "$code" -ge 300 ]; then cat resp.json; exit 1; fi
-          # Mostra só o que foi aplicado (nada sensível)
-          jq '{site_url, uri_allow_list, mailer_otp_length, mailer_otp_exp, mailer_subjects_magic_link, smtp_host,
-               template_tem_codigo: (.mailer_templates_magic_link_content | contains("{{ .Token }}"))}' resp.json
+          }')"
+          jq '{site_url, mailer_otp_length, smtp_host, smtp_sender_name, rate_limit_email_sent,
+               email_tem_codigo: (.mailer_templates_magic_link_content | contains("{{ .Token }}"))}' resp.json
